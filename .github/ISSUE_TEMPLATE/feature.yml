@@ -1,0 +1,15 @@
+name: 功能或课程
+description: 提议新增课程、交互或工程能力
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: 目标与范围
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: 验收条件与参考资料
+    validations:
+      required: true

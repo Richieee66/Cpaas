@@ -1,0 +1,21 @@
+node_modules/
+dist/
+
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+
+# Local credentials and deployment metadata
+.env*
+!.env.example
+.npmrc
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+credentials.json
+service-account*.json
+.vercel/
