@@ -22,4 +22,6 @@ Next.js App Router、React、TypeScript、CSS 和 SVG。根路径由 `src/app/` 
 
 ## 部署
 
-GitHub Actions 通过 Node 24 和锁定依赖验证构建。现有应用可在 Vercel 选用 Next.js 框架预设、仓库根目录和 Node.js 24.x，以 `main` 为生产分支，让 PR 生成预览。优先用默认 Next.js 构建识别静态导出，再用首个 Vercel 预览验证路由、资源加载与目标设备的可达性。当前版本无运行时环境变量要求。GitHub 授权、Vercel 项目连接和实际预览均需完成后再记入进度。
+GitHub Actions 通过 Node 24 和锁定依赖验证构建。部署平台已由用户接入 Netlify；构建命令为 `npm run build`，静态发布目录为 `out`，无需运行时密钥。当前任务未执行 Netlify 发布或验证公网部署。
+
+设备素材来源和复用范围见 [参考迁移记录](research/protocol-explorer/README.md)。

@@ -1,8 +1,8 @@
-import { Building2, Cable, Check, Database, Globe2, Laptop, Mail, Router, Send, Smartphone } from 'lucide-react'
+import { Cable, Check, Mail, Send, Smartphone } from 'lucide-react'
 import { useId } from 'react'
-import { mix, ramp, smooth, timeline, type Actor, type Scene, type SceneEvent } from './animation'
+import { easeOut, mix, ramp, smooth, timeline, type Actor, type Scene, type SceneEvent } from './animation'
 
-const devices = { application: Laptop, platform: Building2, gateway: Router, database: Database, network: Globe2, mobile: Smartphone }
+const devices = { application: 'laptop', platform: 'server', gateway: 'server', database: 'database', network: 'router' } as const
 const packets = { request: Send, response: Check, message: Mail, connection: Cable }
 const width = 780
 const height = 360
@@ -14,8 +14,8 @@ function route(from: Actor, to: Actor) {
   const inset = Math.min(35, length / 3)
   const start = { x: from.x + dx / length * inset, y: from.y + dy / length * inset }
   const end = { x: to.x - dx / length * inset, y: to.y - dy / length * inset }
-  const control = { x: mix(start.x, end.x, .5), y: mix(start.y, end.y, .5) - 22 }
-  return { start, end, control, path: `M ${start.x} ${start.y} Q ${control.x} ${control.y} ${end.x} ${end.y}` }
+  const control = { x: mix(start.x, end.x, .5), y: mix(start.y, end.y, .5) }
+  return { start, end, control, path: `M ${start.x} ${start.y} L ${end.x} ${end.y}` }
 }
 
 function camera(actors: readonly Actor[], event?: SceneEvent) {
@@ -31,7 +31,7 @@ export function Topology({ scene, cursor, progress }: { scene: Scene, cursor: nu
   const current = events[cursor]
   const previous = camera(actors, events[cursor - 1])
   const next = camera(actors, current)
-  const focus = smooth(ramp(progress, timeline.focus))
+  const focus = easeOut(ramp(progress, timeline.focus))
   const zoom = mix(previous.zoom, next.zoom, focus)
   const centerX = mix(previous.x, next.x, focus)
   const centerY = mix(previous.y, next.y, focus)
@@ -41,9 +41,9 @@ export function Topology({ scene, cursor, progress }: { scene: Scene, cursor: nu
     [event.from, event.to].sort((a, b) => a - b).join('-'), event,
   ]))
   const activeRoute = current && route(actors[current.from], actors[current.to])
-  const flight = smooth(ramp(progress, timeline.travel))
+  const flight = ramp(progress, timeline.travel)
   const arrival = ramp(progress, timeline.arrival)
-  const reveal = smooth(ramp(progress, timeline.reveal))
+  const reveal = easeOut(ramp(progress, timeline.reveal))
   const packetOpacity = ramp(progress, [.33, .42]) * (1 - ramp(progress, [.83, .97]))
   const PacketIcon = current && packets[current.packetKind]
 
@@ -64,9 +64,9 @@ export function Topology({ scene, cursor, progress }: { scene: Scene, cursor: nu
         </g>
       })}
       {[...links].map(([key, event]) => <path key={key} d={route(actors[event.from], actors[event.to]).path} className="network-link" opacity={overview || (revealed.has(event.from) && revealed.has(event.to)) ? 1 : reveal}/>)}
-      {current && activeRoute && <path d={activeRoute.path} markerEnd={`url(#${uid}-arrow)`} className={`network-link lit packet-${current.packetKind}`} opacity={reveal}/>}
+      {current && activeRoute && <path d={activeRoute.path} markerEnd={`url(#${uid}-arrow)`} className={`network-link lit packet-${current.packetKind}`} pathLength="1" strokeDasharray="1" strokeDashoffset={1 - easeOut(ramp(progress, timeline.link))} style={{ strokeDasharray: 1 }} opacity={reveal}/>}
       {actors.map((actor, index) => {
-        const Icon = devices[actor.kind]
+        const device = actor.kind === 'mobile' ? null : devices[actor.kind]
         const source = current?.from === index
         const target = current?.to === index
         const entered = overview || revealed.has(index)
@@ -78,11 +78,12 @@ export function Topology({ scene, cursor, progress }: { scene: Scene, cursor: nu
           <title>{[actor.name, actor.id, actor.description].join(' · ')}</title>
           {target && arrival > 0 && arrival < 1 && <ellipse className={`arrival-ring packet-${current.packetKind}`} cy="10" rx={34 + 20 * arrival} ry={16 + 12 * arrival} opacity={1 - arrival}/>}
           <g className="network-device">
-            <path className="device-shadow" d="M-41 17 0-3 42 17 0 38Z"/>
-            <path className="device-base" d="M-38 10 0 29 38 10 38 17 0 36 -38 17Z"/>
-            <path className="device-top" d="M-38 10 0-9 38 10 0 29Z"/>
-            <path className="device-body" d="M-23-27 Q-23-34-16-35 L16-35 Q23-34 23-27 V7 L0 19 -23 7Z"/>
-            <Icon x="-14" y="-27" width="28" height="28" strokeWidth="1.6"/>
+            {device ? <image href={`/devices/${device}.svg`} x="-52" y="-60" width="104" height="92"/> : <g className="phone-device">
+              <path className="device-shadow" d="M-25 18 5 2 36 19 5 36Z"/>
+              <path fill="#cddcf8" stroke="#1b3fae" strokeWidth="1.5" d="M-15-41 7-52 27-39V12L5 25-15 13Z"/>
+              <path fill="#f4f8ff" stroke="#1b3fae" strokeWidth="1.5" d="M-15-41 5-29V25L-15 13Z"/>
+              <Smartphone x="-12" y="-27" width="15" height="34" strokeWidth="1.4"/>
+            </g>}
             <text y="47">{actor.name}</text><text className="network-id" y="61">{actor.id}</text>
           </g>
         </g>

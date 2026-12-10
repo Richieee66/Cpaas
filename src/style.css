@@ -235,3 +235,33 @@ tr.current-row { background: var(--subtle) }
   .workspace:not(.diagram-only) .network-scene { min-height: 0; flex: 1 1 auto }
   .workspace:not(.diagram-only) .sequence { min-height: 0 }
 }
+
+/* Protocol Explorer device artwork and topology rendering. */
+.network-link { stroke-dasharray: none; stroke-opacity: .28; stroke-width: 1.5 }
+.network-link.lit { stroke-width: 2; stroke-linecap: round }
+.network-node:not(.focused) { filter: saturate(.82) }
+.network-device image { overflow: visible }
+:root[data-theme="dark"] .network-device image { filter: brightness(.85) saturate(.85) }
+.flying-packet rect { rx: 12; stroke-width: 1; filter: drop-shadow(0 2px 3px #173e8b16) }
+.network-device text { font-size: 11px; stroke-width: 4; stroke-linejoin: round }
+.network-device .network-id { font-size: 9px }
+@media (max-width: 480px) {
+  .global-header { height: auto; min-height: 66px; gap: 8px; padding: 10px 12px; flex-wrap: wrap }
+  .brand { white-space: nowrap; font-size: 14px }
+  .brand small { font-size: 8px }
+  .header-actions { margin-left: auto; gap: 5px }
+}
+/* Match the reference's compact, flat blue-and-white instrument panels. */
+:root { --line: #b7c9f2; --accent: #0b3aa8; --accent-text: #123eaa }
+:root:not([data-theme="dark"]) { --canvas: #fdfdff; --text: #153c9a; --surface: #fdfdff; background: #fdfdff }
+.panel { border-radius: 1px; box-shadow: none }
+.tabs, .tabs button, .icon-button, .lesson, .primary { border-radius: 2px }
+.global-header { border-bottom: 0 }
+.brand-icon { border-radius: 0; background: transparent; border: 1px solid var(--line) }
+.canvas { background: var(--canvas) }
+.network-scene { border-radius: 0 }
+.scene-grid { stroke-width: .7; stroke-opacity: .55 }
+.network-zone { fill-opacity: .35; stroke-opacity: .4 }
+@media (min-width: 1100px) {
+  .workspace { gap: 10px; padding: 0 16px 14px; grid-template-columns: 240px minmax(0, 1fr) 264px }
+}

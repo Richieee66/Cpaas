@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { Activity, ArrowRight, BookOpen, Check, ChevronRight, CircleHelp, Keyboard, ListTree, Maximize2, Minimize2, Moon, Network, Sun, X } from 'lucide-react'
+import { ArrowRight, BookOpen, Check, ChevronRight, CircleHelp, Keyboard, ListTree, Maximize2, Minimize2, Moon, Network, Sun, X } from 'lucide-react'
 import { events, scene, spec, stages } from '../smpp'
 import { Topology } from '../Topology'
 import { PacketRecords } from './PacketRecords'
@@ -88,7 +88,7 @@ export default function LearningWorkspace() {
 
   function seek(index: number) {
     setPlaying(false)
-    elapsed.current = 0
+    elapsed.current = 1
     setProgress(1)
     setCursor(Math.max(-1, Math.min(last, index)))
   }
@@ -131,7 +131,7 @@ export default function LearningWorkspace() {
   return (
     <>
       <header className="global-header">
-        <div className="brand"><span className="brand-icon"><Activity size={21}/></span><span>通信协议实验室<small>CPaaS PROTOCOL LAB</small></span></div>
+        <div className="brand"><span className="brand-icon"><img src="/devices/brand.svg" width="32" height="32" alt=""/></span><span>通信协议实验室<small>CPaaS PROTOCOL LAB</small></span></div>
         <div className="header-actions">
           <LessonSearch onSelect={seek}/>
           <button className="icon-button" onClick={() => setShowShortcuts(!showShortcuts)} aria-label="键盘快捷键" aria-expanded={showShortcuts} title="键盘快捷键"><Keyboard size={18}/></button>
