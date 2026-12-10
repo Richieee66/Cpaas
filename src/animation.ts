@@ -28,7 +28,8 @@ export interface Scene {
 export const timeline = {
   focus: [0, .27],
   reveal: [.16, .40],
-  travel: [.37, .78],
+  link: [.23, .45],
+  travel: [.45, .78],
   arrival: [.78, 1],
 } as const
 
@@ -42,4 +43,19 @@ export function smooth(value: number) {
 
 export function mix(from: number, to: number, amount: number) {
   return from + (to - from) * amount
+}
+
+// Protocol Explorer's cubic-bezier(0.16, 1, 0.3, 1), evaluated on the shared clock.
+// Solve x(t) before reading y(t); using the polynomial directly changes its timing.
+export function easeOut(value: number) {
+  const x = Math.max(0, Math.min(1, value))
+  let low = 0, high = 1
+  for (let i = 0; i < 16; i++) {
+    const t = (low + high) / 2, u = 1 - t
+    const at = 3 * u * u * t * .16 + 3 * u * t * t * .3 + t * t * t
+    if (at < x) low = t
+    else high = t
+  }
+  const t = (low + high) / 2
+  return x === 0 || x === 1 ? x : 1 - (1 - t) ** 3
 }
