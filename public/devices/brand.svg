@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="logo-cube" viewBox="0 0 64 64" aria-hidden="true">
+  <g fill="#0b3aa8" stroke="#fff" stroke-width="2.4" stroke-linejoin="round">
+    <path d="M32 3 L58 16.5 L32 30 L6 16.5 Z" />
+    <path d="M6 16.5 L32 30 L32 45.5 L6 32 Z" />
+    <path d="M58 16.5 L32 30 L32 45.5 L58 32 Z" />
+    <path d="M6 32 L32 45.5 L32 61 L6 47.5 Z" />
+    <path d="M58 32 L32 45.5 L32 61 L58 47.5 Z" />
+  </g>
+</svg>
