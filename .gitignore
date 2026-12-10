@@ -6,6 +6,10 @@ out/
 next-env.d.ts
 *.tsbuildinfo
 
+# Local browser verification artifacts
+.playwright-cli/
+output/
+
 # Local credentials and deployment metadata
 .env*
 !.env.example

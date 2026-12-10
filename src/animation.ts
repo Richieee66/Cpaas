@@ -11,10 +11,12 @@ export interface Actor {
 }
 
 export interface SceneEvent {
+  layer: string
   from: number
   to: number
   name: string
   payload?: string
+  annotation?: { label: string; detail?: string }
   packetKind: PacketKind
   durationMs?: number
 }

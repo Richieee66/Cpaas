@@ -1,4 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
-  <rect width="48" height="48" rx="12" fill="#194eb7"/>
-  <path d="M8 25h7l4-11 6 21 5-13h10" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" style="color:#0032a0;--bg:#fefeff" class="logo-cube" viewBox="0 0 64 64" aria-hidden="true">
+  <g fill="currentColor" stroke="var(--bg)" stroke-width="2.4" stroke-linejoin="round">
+    <path d="M32 3 L58 16.5 L32 30 L6 16.5 Z"></path>
+    <path d="M6 16.5 L32 30 L32 45.5 L6 32 Z"></path>
+    <path d="M58 16.5 L32 30 L32 45.5 L58 32 Z"></path>
+    <path d="M6 32 L32 45.5 L32 61 L6 47.5 Z"></path>
+    <path d="M58 32 L32 45.5 L32 61 L58 47.5 Z"></path>
+  </g>
 </svg>

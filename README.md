@@ -15,20 +15,19 @@ npm run dev
 
 访问终端显示的本地地址，通常为 `http://localhost:3000`。学习站使用示例数据，无需配置短信通道或密钥。
 
+Windows PowerShell 如果提示禁止运行 `npm.ps1`，将上述命令中的 `npm` 替换成 `npm.cmd`，无需修改系统执行策略。
+
 ```sh
 npm run typecheck
 npm run build
 npm run preview -- 3000 --bind 127.0.0.1
 ```
 
-构建输出在 `out/`。预览命令需要 Python 3。在已有开发服务的情况下，可选另一个本地端口。
+构建输出在 `out/`。预览使用项目自带的 Node.js 静态服务器，无需安装 Python。在已有开发服务的情况下，可选另一个本地端口。
 
 ## 开发与交接
 
-1. 从 Issue 明确目标与验收，以最新的 `main` 为基础建立功能分支。
-2. 安装锁定依赖，完成改动和检查。先开草稿 PR 也可以，PR 正文引用 Issue。
-3. 更换设备前推送功能分支，并在 Issue 或 PR 记录分支、提交、验证、剩余事项和下一步。
-4. 新设备或新 Codex 会话先读 [AGENTS.md](AGENTS.md) 和 [PROGRESS.md](docs/PROGRESS.md)，再从对应 Issue 或 PR 找到分支。用 `git fetch origin` 更新远程引用，再切换该分支。
+开发与跨设备交接流程见 [AGENTS.md](AGENTS.md)，当前状态和恢复入口见 [PROGRESS.md](docs/PROGRESS.md)。新设备先用 `git fetch origin` 更新远程引用，再核对任务分支与交接提交。
 
 ## 文档
 
@@ -36,5 +35,6 @@ npm run preview -- 3000 --bind 127.0.0.1
 - [架构、模块接入和部署](docs/ARCHITECTURE.md)
 - [路线图](docs/ROADMAP.md)
 - [开发进度与恢复入口](docs/PROGRESS.md)
+- [跨设备工作流与快捷指令](docs/WORKFLOW.md)
 - [决策记录](docs/DECISIONS.md)
-- [动画格式](ANIMATION.md)
+- [动画格式](docs/ANIMATION.md)
