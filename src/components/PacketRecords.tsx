@@ -1,9 +1,10 @@
 import { ChevronDown, Pause, Play, RotateCcw, StepBack } from 'lucide-react'
 import { useEffect, useRef } from 'react'
-import { events, lesson, scene } from '../smpp'
+import type { Course } from '../courses'
 import { timeline } from '../animation'
 
 interface Props {
+  course: Course
   cursor: number
   progress: number
   playing: boolean
@@ -16,10 +17,12 @@ interface Props {
   onInspect: (cursor: number) => void
 }
 
-const last = events.length - 1
 
-export function PacketRecords({ cursor, progress, playing, complete, speed, speeds, onSpeed, onSeek, onToggle, onInspect }: Props) {
+
+export function PacketRecords({ course, cursor, progress, playing, complete, speed, speeds, onSpeed, onSeek, onToggle, onInspect }: Props) {
   const table = useRef<HTMLDivElement>(null)
+  const { events, lesson, scene } = course
+  const last = events.length - 1
   const { actors: roles } = scene
   const visibleEvents = cursor < 0 ? events : events.slice(0, cursor + (progress >= timeline.arrival[0] ? 1 : 0))
 
@@ -46,8 +49,8 @@ export function PacketRecords({ cursor, progress, playing, complete, speed, spee
       </div>
     </div>
     <div className="table-wrap" ref={table}>
-      <table><thead><tr><th scope="col">序号</th><th scope="col">来源</th><th scope="col">去向</th><th scope="col">协议</th><th scope="col">交互信息</th><th scope="col">序列号</th></tr></thead><tbody>
-        {visibleEvents.map((event, index) => <tr key={index} className={index === cursor ? 'current-row' : ''}><td><span className={`packet-number layer-${event.layer}`}>{index + 1}</span></td><td>{roles[event.from].id}</td><td>{roles[event.to].id}</td><td>{event.layer}</td><td><button onClick={() => onInspect(index)}>{event.name}</button></td><td>{event.seq ?? '—'}</td></tr>)}
+      <table><thead><tr><th scope="col">序号</th><th scope="col">来源</th><th scope="col">去向</th><th scope="col">协议</th><th scope="col">交互信息</th><th scope="col">{course.name === 'Webhook' ? '阶段' : '序列号'}</th></tr></thead><tbody>
+        {visibleEvents.map((event, index) => <tr key={index} className={index === cursor ? 'current-row' : ''}><td><span className={`packet-number layer-${event.layer}`}>{index + 1}</span></td><td>{roles[event.from].id}</td><td>{roles[event.to].id}</td><td>{event.layer}</td><td><button onClick={() => onInspect(index)}>{event.name}</button></td><td>{course.name === 'Webhook' ? event.stage + 1 : event.seq ?? '—'}</td></tr>)}
         {!visibleEvents.length && <tr><td colSpan={6}>等待报文到达接收方…</td></tr>}
       </tbody></table>
     </div>

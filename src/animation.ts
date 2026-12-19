@@ -1,4 +1,4 @@
-export type ActorKind = 'application' | 'platform' | 'gateway' | 'database' | 'network' | 'mobile'
+export type ActorKind = 'application' | 'platform' | 'gateway' | 'database' | 'network' | 'mobile' | 'user'
 export type PacketKind = 'request' | 'response' | 'message' | 'connection'
 
 export interface Actor {
@@ -18,6 +18,8 @@ export interface SceneEvent {
   payload?: string
   annotation?: { label: string; detail?: string }
   packetKind: PacketKind
+  delivery?: { from: number; to: number; start: number; end: number; arrival?: boolean }
+  lost?: boolean
   durationMs?: number
 }
 

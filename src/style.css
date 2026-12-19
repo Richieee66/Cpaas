@@ -229,3 +229,34 @@ dialog p { font-size: 12px; line-height: 1.9 }
 @media (max-width: 800px) { .global-header { height: auto; min-height: 76px; flex-wrap: wrap; padding-block: 12px } .header-actions { margin-left: 0 } .workspace { height: auto; min-height: 800px; grid-template-columns: 180px minmax(0, 1fr); grid-template-rows: 420px auto 240px } .sidebar { grid-row: 1 / -1 } .details { grid-column: 2 } .records { grid-column: 2 } .workspace.sidebar-hidden { grid-template-columns: 1fr } .sidebar-hidden .details { grid-column: 1 } }
 @media (max-width: 550px) { .global-header { margin-inline: 10px; gap: 12px } .brand { flex-basis: auto } .header-actions { gap: 6px; flex-wrap: wrap } .search-trigger span, .search-trigger kbd { display: none } .workspace { display: flex; flex-direction: column; padding: 0 10px 10px } .sidebar { max-height: 340px } .diagram { height: 380px; flex: none } .details { max-height: 450px } .records { height: 270px; flex: none } .records-heading { flex-wrap: wrap } .records-title { display: none } .player { margin-left: 0 } .sequence { min-width: 0 } .lifelines code { font-size: 9px } .lifelines small { display: none } .packet-fields div { grid-template-columns: 1fr } }
 @media (prefers-reduced-motion: reduce) { button { transition: none } .flying-packet { display: none } .stage.selected .step::before { animation: none } }
+
+.course-entry { flex: none }
+.course-entry + .course-entry { margin-top: 9px }
+.lesson.inactive { background: var(--surface) }
+.lesson.overview { border-color: var(--blue) }
+.layer-配置 { color: var(--blue) }
+.layer-事件 { color: var(--violet) }
+.packet-number.layer-事件 { background: var(--violet) }
+.flying-packet.lost { color: #c03e48 }
+.payload-json { padding: 12px; background: var(--subtle); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere }
+.packet-fields dd { overflow-wrap: anywhere }
+
+.layer-API { color: var(--green) }
+.layer-Webhook { color: var(--blue) }
+.packet-number.layer-API { background: var(--green) }
+.layer-配置 { color: var(--amber) }
+.packet-number.layer-配置 { background: var(--amber) }
+.order-track { padding: 10px; background: var(--subtle); border-left: 3px solid var(--blue); margin-bottom: 14px; font-size: 13px }
+.order-track small { display: block; margin-top: 5px; color: var(--muted); overflow-wrap: anywhere }
+.message.lost, .network-link.lost { color: #ce4351 }
+.message.lost::after { content: '×'; transform: none; border: 0; top: -10px; font-size: 16px }
+
+.layer-CMPP { color: var(--blue) }
+.layer-TCP { color: var(--violet) }
+.packet-number.layer-TCP { background: var(--violet) }
+.cmpp-map { margin: 16px 0; border-block: 1px solid var(--line); padding: 14px 0 }
+.cmpp-map h4 { font-size: 14px; margin: 0 }
+.cmpp-pair { display: grid; grid-template-columns: 34% 1fr; gap: 5px; font-size: 11px; padding: 8px 4px; border-bottom: 1px solid var(--soft-line); overflow-wrap: anywhere }
+.cmpp-pair:first-of-type { background: var(--subtle) }
+.cmpp-pair small { grid-column: 1 / -1; color: var(--muted); font-size: 11px; line-height: 1.6 }
+.cmpp-pair code { color: var(--blue); font-size: 10px }

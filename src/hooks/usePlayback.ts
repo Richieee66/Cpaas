@@ -11,6 +11,7 @@ export function usePlayback(events: readonly SceneEvent[]) {
   const [playing, setPlaying] = useState(false)
   const [speed, setSpeed] = useState<number>(1)
   const [progress, setProgress] = useState(1)
+  const [stopAt, setStopAt] = useState<number | null>(null)
   const elapsed = useRef(1)
   const current = events[cursor]
   const complete = cursor === last && progress === 1
@@ -36,7 +37,7 @@ export function usePlayback(events: readonly SceneEvent[]) {
       previous = now
       setProgress(elapsed.current)
       if (elapsed.current === 1) {
-        if (cursor === last) setPlaying(false)
+        if (cursor === last || cursor === stopAt) setPlaying(false)
         else position(cursor + 1, 0)
         return
       }
@@ -44,11 +45,18 @@ export function usePlayback(events: readonly SceneEvent[]) {
     }
     frame = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(frame)
-  }, [playing, cursor, speed, current, last])
+  }, [playing, cursor, speed, current, last, stopAt])
 
-  function seek(index: number) {
+  function playStage(first: number, end: number) {
+    setStopAt(end)
+    position(first, 0)
+    setPlaying(true)
+  }
+
+  function seek(index: number, limit = last) {
+    setStopAt(null)
     setPlaying(false)
-    position(Math.max(-1, Math.min(last, index)), 1)
+    position(Math.max(-1, Math.min(limit, index)), 1)
   }
 
   function toggle() {
@@ -56,6 +64,7 @@ export function usePlayback(events: readonly SceneEvent[]) {
       setPlaying(false)
       return
     }
+    if (cursor === stopAt && progress === 1) setStopAt(null)
     if (cursor < 0 || complete) position(0, 0)
     else if (progress === 1) position(cursor + 1, 0)
     setPlaying(true)
@@ -67,5 +76,5 @@ export function usePlayback(events: readonly SceneEvent[]) {
     localStorage.setItem('playback-speed', String(value))
   }
 
-  return { cursor, playing, speed, progress, complete, seek, toggle, changeSpeed, pause: () => setPlaying(false) }
+  return { cursor, playing, speed, progress, complete, playStage, seek, toggle, changeSpeed, pause: () => setPlaying(false) }
 }

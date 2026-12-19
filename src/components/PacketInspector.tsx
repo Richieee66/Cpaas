@@ -23,6 +23,7 @@ export function PacketInspector({ actors, events, index, limit, onChange }: Prop
     {packet && <>
       <div className="dialog-header"><div><span className="tag">{packet.layer} · {actors[packet.from].id} → {actors[packet.to].id}</span><h2 id="inspect-title">{packet.name}</h2></div><button className="icon-button" onClick={() => onChange(null)} aria-label="关闭详情"><X size={20}/></button></div>
       <p>{packet.summary}</p>
+      {packet.json && <details><summary>查看 JSON 报文（节选）</summary><pre className="payload-json">{packet.json}</pre></details>}
       {packet.fields && packet.fields.length > 0 && <dl className="packet-fields">
         {packet.fields.map(([name, value, meaning]) => <div key={name}><dt>{name}</dt><dd>{value}<small>{meaning}</small></dd></div>)}
       </dl>}

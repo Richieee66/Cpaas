@@ -1,24 +1,27 @@
 import { ArrowUpRight, Search, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { events, lesson, stages } from '../smpp'
+import { courses, type Course } from '../courses'
 
-const items = [
-  { label: '课程总览', detail: `${lesson.protocols} · ${lesson.title}`, cursor: -1, group: '课程' },
+const items = courses.flatMap(course => {
+  const {lesson, stages, events} = course
+  return [
+  { label: course.name + ' · 课程总览', detail: `${lesson.protocols} · ${lesson.title}`, cursor: -1, group: '课程' },
   ...stages.map((stage, index) => ({
     label: stage.title, detail: stage.label, cursor: events.findIndex(event => event.stage === index), group: '阶段',
   })),
   ...events.map((event, cursor) => ({
     label: event.title, detail: event.name, cursor, group: event.layer,
   })),
-]
+  ].map(item => ({...item, course}))
+})
 
-export function LessonSearch({ onSelect }: { onSelect: (cursor: number) => void }) {
+export function LessonSearch({ onSelect }: { onSelect: (course: Course, cursor: number, isStage: boolean) => void }) {
   const modal = useRef<HTMLDialogElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState(0)
   const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
-  const matches = items.filter(item => terms.every(term => `${item.label} ${item.detail} ${item.group}`.toLowerCase().includes(term)))
+  const matches = items.filter(item => terms.every(term => `${item.course.name} ${item.label} ${item.detail} ${item.group}`.toLowerCase().includes(term)))
 
   function open() {
     if (modal.current?.open || document.querySelector('dialog[open]')) return
@@ -38,9 +41,9 @@ export function LessonSearch({ onSelect }: { onSelect: (cursor: number) => void 
     return () => window.removeEventListener('keydown', shortcut)
   }, [])
 
-  function choose(cursor: number) {
+  function choose({course, cursor, group}: typeof items[number]) {
     modal.current?.close()
-    onSelect(cursor)
+    onSelect(course, cursor, group === '阶段')
   }
 
   return <>
@@ -58,7 +61,7 @@ export function LessonSearch({ onSelect }: { onSelect: (cursor: number) => void 
             }
             if (event.key === 'Enter' && matches[selected]) {
               event.preventDefault()
-              choose(matches[selected].cursor)
+              choose(matches[selected])
             }
             if (event.key === 'Escape') {
               event.preventDefault()
@@ -68,7 +71,7 @@ export function LessonSearch({ onSelect }: { onSelect: (cursor: number) => void 
         <button className="icon-button" onClick={() => modal.current?.close()} aria-label="关闭搜索"><X size={18}/></button>
       </div>
       {matches.length ? <ul className="search-results" aria-label="搜索结果">
-        {matches.map((item, index) => <li key={`${item.group}-${item.cursor}`}><button className={index === selected ? 'search-selected' : ''} onFocus={() => setSelected(index)} onClick={() => choose(item.cursor)}>
+        {matches.map((item, index) => <li key={`${item.course.name}-${item.group}-${item.cursor}`}><button className={index === selected ? 'search-selected' : ''} onFocus={() => setSelected(index)} onClick={() => choose(item)}>
           <span><strong>{item.label}</strong><small>{item.detail}</small></span><span className="search-kind">{item.group}<ArrowUpRight size={14}/></span>
         </button></li>)}
       </ul> : <p className="search-empty">没有匹配的课程、阶段或报文。</p>}

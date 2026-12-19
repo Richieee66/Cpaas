@@ -23,7 +23,7 @@ export function SequenceDiagram({ actors, events, cursor, onInspect }: Props) {
       return <div key={index} className={`sequence-row ${cursor === index ? 'active-event' : ''}`}>
         <button disabled={cursor < index} onClick={() => onInspect(index)}
           style={{ left: `${(left + 0.5) * 100 / actors.length}%`, width: `${(right - left) * 100 / actors.length}%` }}
-          className={`message layer-${event.layer} ${event.from > event.to ? 'back' : ''}`}><code>{event.title}</code></button>
+          className={`message ${event.lost ? 'lost' : ''} layer-${event.layer} ${event.from > event.to ? 'back' : ''}`}><code>{event.title}</code></button>
       </div>
     })}
   </div>

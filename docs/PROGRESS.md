@@ -1,5 +1,12 @@
 # 开发进度
 
+## 2026-12-19 多课程工作台
+
+- 分支为 feat/desktop-learning-workspace，基线 c740f593947c929459722ad165d5f7d35e00ccd0。
+- 增加 WhatsApp Webhook 和移动 CMPP 2.0 课程，共用搜索、分段播放、拓扑和报文详情。Webhook 展示投递与回调并行，CMPP 仅在概览讲解封装。
+- 类型检查和生产构建通过。浏览器已检查分段播放、窄屏布局和 CMPP 两类 DELIVER 的标志。
+- 当前使用模拟数据，未接真实通道。下一步评审 CMPP 示范课程，再安排 SGIP 和 SMGP。
+
 ## 2026-12-10 跨设备交接
 
 - 交接分支为 `feat/desktop-learning-workspace`，本地开发基线为 `9529792`，整合的远程 `main` 为 `f41c125`。重叠文件以本地版本为准，远程独有的设备素材和来源文档继续保留。
