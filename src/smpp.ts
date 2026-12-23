@@ -1,7 +1,7 @@
 import type { Actor, Scene, SceneEvent } from './animation'
 
 type Field = [name: string, value: string, meaning: string]
-type Layer = 'TCP' | 'CMPP' | 'API' | 'Webhook' | '配置' | '事件' | 'HTTPS' | 'SMPP' | 'MAP' | '投递'
+type Layer = string
 export type Interaction = SceneEvent & {
   layer: Layer
   summary: string
@@ -67,7 +67,7 @@ const event = (
   stage: number, layer: Layer, from: number, to: number, packetKind: SceneEvent['packetKind'],
   name: string, title: string, summary: string, detail: Partial<Interaction> = {},
 ): Interaction => ({
-  stage, layer, from, to, packetKind, name, title, summary, durationMs: 2350, annotation: { label: name }, ...detail,
+  stage, layer, from, to, packetKind, name, title, summary, durationMs: 1900, annotation: { label: name }, ...detail,
   fields: detail.command ? [
     ['command_id', detail.command, 'SMPP 命令标识'],
     ['command_status', '0x00000000', name.endsWith('_resp') ? 'ESME_ROK' : '请求保留值'],

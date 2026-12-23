@@ -1,3 +1,4 @@
+import { PlatformCheck } from './components/PlatformCheck'
 import { useId } from 'react'
 import { mix, ramp, smooth, timeline, type Actor, type Scene, type SceneEvent } from './animation'
 
@@ -17,6 +18,7 @@ function route(from: Actor, to: Actor) {
 
 function camera(actors: readonly Actor[], event?: SceneEvent) {
   if (!event || event.delivery) return { x: width / 2, y: height / 2, zoom: 1 }
+  if (event.layer === '平台处理') return { x: 300, y: 146, zoom: 1.15 }
   const [a, b] = [actors[event.from], actors[event.to]]
   const zoom = Math.min(1.5, width / (Math.abs(b.x - a.x) + 290), height / (Math.abs(b.y - a.y) + 220))
   return { x: mix(a.x, b.x, .5), y: mix(a.y, b.y, .5), zoom }
@@ -26,6 +28,9 @@ export function Topology({ scene, cursor, progress }: { scene: Scene, cursor: nu
   const uid = useId()
   const { actors, events, regions } = scene
   const current = events[cursor]
+  const prior = events[cursor - 1]
+  const internal = current?.layer === '平台处理'
+  const exiting = !internal && prior?.layer === '平台处理'
   const previous = camera(actors, events[cursor - 1])
   const next = camera(actors, current)
   const focus = smooth(ramp(progress, timeline.focus))
@@ -41,7 +46,7 @@ export function Topology({ scene, cursor, progress }: { scene: Scene, cursor: nu
   const parcel = delivery && route(actors[delivery.from], actors[delivery.to])
   const fraction = delivery ? mix(delivery.start, delivery.end,
     delivery.arrival ? ramp(progress, [0, timeline.arrival[0]]) : progress) : 0
-  const activeRoute = current && !delivery?.arrival && route(actors[current.from], actors[current.to])
+  const activeRoute = current && !internal && !delivery?.arrival && route(actors[current.from], actors[current.to])
   const flight = ramp(progress, timeline.travel) * (current?.lost ? .5 : 1)
   const reveal = smooth(ramp(progress, timeline.reveal))
   const packetOpacity = ramp(progress, [.33, .42]) * (1 - ramp(progress, [.83, .97]))
@@ -122,5 +127,9 @@ export function Topology({ scene, cursor, progress }: { scene: Scene, cursor: nu
         </g>
       })()}
     </g>
+    {(internal || exiting) && <PlatformCheck step={internal ? current.name : prior.name}
+      progress={internal ? progress : 1} previous={prior?.layer === '平台处理' ? prior.name : undefined}
+      focus={focus} exiting={exiting}
+      x={390 + (actors[1].x-centerX)*zoom} y={260 + (actors[1].y-centerY-56)*zoom}/>}
   </svg>
 }

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { SceneEvent } from '../animation'
 
 export const speeds = [0.5, 1, 1.5, 2] as const
+const baseRate = 1.1 * 1.3
 
 export function usePlayback(events: readonly SceneEvent[]) {
   const last = events.length - 1
@@ -29,7 +30,7 @@ export function usePlayback(events: readonly SceneEvent[]) {
 
   useEffect(() => {
     if (!playing) return
-    const duration = current?.durationMs ?? 2300
+    const duration = (current?.durationMs ?? 1900) / baseRate
     let previous = performance.now()
     let frame: number
     function tick(now: number) {

@@ -28,7 +28,7 @@ function step(stage: number, layer: Interaction['layer'], from: number, to: numb
   name: string, title: string, summary: string, status: string, fields: Interaction['fields'],
   packetKind: Interaction['packetKind'] = 'request'): Interaction {
   return {stage, layer, from, to, name, title, summary, status, fields, packetKind,
-    durationMs: 3100, annotation: {label:title, detail:name}}
+    durationMs: 2500, annotation: {label:title, detail:name}}
 }
 
 const out = 'wamid.ABC123'

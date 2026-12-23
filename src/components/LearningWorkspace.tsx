@@ -30,8 +30,9 @@ export default function LearningWorkspace() {
   const roles = scene.actors
   const statusCursor = progress < timeline.arrival[0] ? cursor - 1 : cursor
   const tracked = events.slice(0, Math.max(0, statusCursor + 1)).reverse().find(event => event.messageState)?.messageState
+  const trackedEvent = events.slice(0, Math.max(0, statusCursor + 1)).find(event => event.messageState)
   const gatewayId = events.slice(0, Math.max(0, statusCursor + 1))
-    .find(event => event.name === 'CMPP_SUBMIT_RESP')?.fields?.find(([key]) => key === 'Msg_Id')?.[1]
+    .find(event => /SUBMIT_RESP$/.test(event.name))?.fields?.find(([key]) => ['Msg_Id', 'MsgID'].includes(key))?.[1]
   const status = events.slice(0, Math.max(0, statusCursor + 1)).reverse().find(event => event.status)?.status ?? (cursor < 0 ? '准备就绪' : '准备中')
 
   useEffect(() => { setDark(localStorage.getItem('theme') === 'dark') }, [])
@@ -70,13 +71,20 @@ export default function LearningWorkspace() {
   }
 
   function selectCourse(next: typeof course, index = -1, isStage = false) {
+    setCategory(value => value === '全部' ? value : next.category)
     setCourse(next)
     setCourseOpen(true)
-    if (next.name === 'Webhook') setCategory(value => value === '短信' ? '全部' : value)
     if (isStage) startStage(next, index)
     else seek(index, next.events.length - 1)
   }
   function openEvent(index: number) { pause(); setInspect(index) }
+  function selectCategory(nextCategory: string) {
+    setCategory(nextCategory)
+    if (nextCategory === '全部' || course.category === nextCategory) return
+    const first = courses.find(item => item.category === nextCategory)
+    if (first) selectCourse(first)
+    else { pause(); seek(-1) }
+  }
 
   return <>
     <header className="global-header">
@@ -99,8 +107,8 @@ export default function LearningWorkspace() {
     <main className={`workspace ${diagramOnly ? 'diagram-only' : ''} ${sidebarHidden ? 'sidebar-hidden' : ''}`}>
       <aside className="panel sidebar">
         <h2 className="sidebar-heading">通信协议课程</h2>
-        <div className="course-categories" role="group" aria-label="课程分类">{['全部', '短信', '应用层'].map(label => <button key={label} aria-pressed={category === label} onClick={() => { if (label === '短信' && course.name === 'Webhook') selectCourse(courses[0]); setCategory(label) }}>{label}<span>{label === '短信' ? courses.filter(item => item.name !== 'Webhook').length : courses.length}</span></button>)}</div>
-        {courses.filter(item => category !== '短信' || item.name !== 'Webhook').map(item => <div key={item.name} className="course-entry">
+        <div className="course-categories" role="group" aria-label="课程分类">{['全部', '协议', '产品'].map(label => <button key={label} aria-pressed={category === label} onClick={() => selectCategory(label)}>{label}<span>{label === '全部' ? courses.length : courses.filter(item => item.category === label).length}</span></button>)}</div>
+        {courses.filter(item => category === '全部' || item.category === category).map(item => <div key={item.name} className="course-entry">
         <button className={`lesson ${course === item ? (cursor < 0 ? 'overview' : 'in-progress') : 'inactive'}`} aria-expanded={course === item && courseOpen} onClick={() => course === item && courseOpen ? setCourseOpen(false) : selectCourse(item)}><i className="lesson-dot"/><span><strong>{item.name}</strong><small>{item.lesson.title} · {item.scene.title}</small></span><ChevronDown size={18} className={course === item && courseOpen ? '' : 'collapsed'}/></button>
         {course === item && courseOpen && <nav aria-label="学习阶段">{stages.map((item, index) => {
           const done = !!current && (current.stage > index || (current.stage === index && events[cursor + 1]?.stage !== index && progress === 1))
@@ -109,6 +117,7 @@ export default function LearningWorkspace() {
             <span className="step" aria-label={done ? '已完成' : selected ? '进行中' : '未开始'}>{done ? <Check size={13} strokeWidth={3}/> : index + 1}</span><span><strong>{item.title}</strong><small>{item.label}</small></span>
           </button>
         })}</nav>}</div>)}
+        {category === '产品' && courses.every(item => item.category !== '产品') && <p className="course-empty">产品课程将在后续添加。</p>}
         <div className="course-note"><span>当前学习路径</span><strong>{course.path}</strong><p>{course.note}</p><button onClick={() => seek(-1)}><ArrowLeft size={13}/> 返回课程总览</button></div>
         <a className="spec-link" href={spec} target="_blank" rel="noreferrer"><BookOpen size={14}/> {course.reference} ↗</a>
       </aside>
@@ -120,7 +129,7 @@ export default function LearningWorkspace() {
       <aside key={course.name + current?.stage} className="panel details">
         <div className="sidebar-heading"><h2>{stage ? '阶段详情' : '协议概览'}</h2>{stage && <button className="overview-link" onClick={() => seek(-1)}><ArrowLeft size={11}/> 总览</button>}</div>
         <div className="details-body">
-          {tracked && course.name === 'CMPP' && <div className="order-track"><strong>SMS-0001 · {tracked}</strong><small>{gatewayId ? '网关 ID · ' + gatewayId : '等待网关分配编号'}</small></div>}
+          {tracked && course.name !== 'Webhook' && <div className="order-track"><strong>{trackedEvent?.name.replace(/_SUBMIT_RESP$/, '') || course.name} · {tracked}</strong><small>{gatewayId ? '网关消息 ID · ' + gatewayId : '消息状态随交互更新'}</small></div>}
           {tracked && course.name === 'Webhook' && <div className="order-track"><strong>订单 #9527 · {tracked}</strong><small>MSG10001 ↔ wamid.ABC123</small></div>}
           {stage ? <><span className="eyebrow">阶段 {current.stage + 1} / {stages.length}</span><h3>{stage.title}</h3><p className="detail-subtitle">{stage.label}</p>{stage.text.split('\n').map(line => <p key={line}>{line}</p>)}</> : <><div className="protocol-title"><h3>{course.name}</h3><span className="active-tag"><i/>当前课程</span></div><p className="detail-subtitle">{course.subtitle}</p><p>{lesson.overview}</p>
             {'mapping' in course && <section className="cmpp-map">

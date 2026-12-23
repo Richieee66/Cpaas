@@ -70,6 +70,7 @@ kbd { border: 1px solid var(--line); padding: 1px 4px; font-size: 11px }
 .course-categories button[aria-pressed='true'] { border-bottom-color: var(--accent) }
 .course-categories button span { background: var(--soft-line); margin-left: 5px; padding: 0 4px; border-radius: 8px; font-size: 9px }
 .course-categories button[aria-pressed='true'] span { background: var(--accent); color: white }
+.course-empty { margin: 10px 14px; padding: 12px; border: 1px dashed var(--line); color: var(--muted); font-size: 11px }
 .lesson { display: flex; align-items: center; gap: 12px; margin: 0 13px; padding: 7px 10px; width: calc(100% - 26px); text-align: left; background: var(--subtle); border: 1px solid var(--line); border-radius: 0 }
 .lesson > span { flex: 1 }
 .lesson strong { display: block; font-size: 14px; font-weight: 800 }
@@ -100,6 +101,13 @@ nav { padding: 7px 23px 12px 37px }
 /* SVG canvas and shared timeline */
 .diagram { position: relative }
 .canvas { position: absolute; inset: 0; overflow: hidden }
+.sms-check { font-variant-numeric: tabular-nums; font-weight: 600 }
+@media (prefers-reduced-motion: reduce) { .sms-check .moving-point { display:none } }
+.layer-平台处理 { color: var(--blue) }
+.layer-运营商网络 { color: #9271de }
+.sequence-row .internal { background: transparent; height: 24px; top: 7px }
+.sequence-row .internal::after { display:none }
+.sequence-row .internal code { white-space:nowrap; border:1px solid var(--line) }
 .network-scene { width: 100%; height: 100%; display: block }
 .tabs { display: flex; position: absolute; z-index: 2; top: 12px; left: 12px; padding: 3px; background: var(--surface); border: 1px solid var(--line); border-radius: 2px }
 .tabs button { display: flex; align-items: center; gap: 6px; border: 0; background: none; padding: 6px 10px; color: var(--muted); font-weight: 700; font-size: 11px }
@@ -252,6 +260,8 @@ dialog p { font-size: 12px; line-height: 1.9 }
 .message.lost::after { content: '×'; transform: none; border: 0; top: -10px; font-size: 16px }
 
 .layer-CMPP { color: var(--blue) }
+.layer-SGIP { color: #147d64 }
+.layer-SMGP { color: #a35c00 }
 .layer-TCP { color: var(--violet) }
 .packet-number.layer-TCP { background: var(--violet) }
 .cmpp-map { margin: 16px 0; border-block: 1px solid var(--line); padding: 14px 0 }

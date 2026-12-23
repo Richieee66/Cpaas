@@ -40,7 +40,7 @@ export const stages: Stage[] = [
 type Fields = NonNullable<Interaction['fields']>
 function step(stage:number,layer:Interaction['layer'],from:number,to:number,name:string,title:string,summary:string,status:string,fields:Fields = [],response=false): Interaction {
   return {stage,layer,from,to,name,title,summary,status,fields,packetKind:response?'response':'message',
-    durationMs:2800,annotation:{label:title,detail:name}}
+    durationMs:2200,annotation:{label:title,detail:name}}
 }
 const commands = {CONNECT:1, TERMINATE:2, SUBMIT:4, DELIVER:5, ACTIVE_TEST:8}
 function packet(stage:number,cmd:keyof typeof commands,seq:number,response:boolean,title:string,summary:string,status:string,fields:Fields=[]): Interaction {

@@ -22,8 +22,8 @@ export function SequenceDiagram({ actors, events, cursor, onInspect }: Props) {
       const right = Math.max(event.from, event.to)
       return <div key={index} className={`sequence-row ${cursor === index ? 'active-event' : ''}`}>
         <button disabled={cursor < index} onClick={() => onInspect(index)}
-          style={{ left: `${(left + 0.5) * 100 / actors.length}%`, width: `${(right - left) * 100 / actors.length}%` }}
-          className={`message ${event.lost ? 'lost' : ''} layer-${event.layer} ${event.from > event.to ? 'back' : ''}`}><code>{event.title}</code></button>
+          style={{ left: `${(left + (left === right ? 0 : 0.5)) * 100 / actors.length}%`, width: `${Math.max(1, right - left) * 100 / actors.length}%` }}
+          className={`message ${left === right ? "internal" : ""} ${event.lost ? 'lost' : ''} layer-${event.layer} ${event.from > event.to ? 'back' : ''}`}><code>{event.title}</code></button>
       </div>
     })}
   </div>
