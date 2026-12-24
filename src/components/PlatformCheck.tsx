@@ -6,23 +6,57 @@ const success = 'var(--green)'
 const surface = 'var(--surface)'
 const ink = 'var(--text)'
 const checks: Record<string, string[]> = {
+  '余额检查': ['预付费账号','核算费用','余额充足'],
+  'KYB': ['企业信息','资质文件','业务用途'],
+  '国际号码校验': ['号码格式','英国 +44','账号归属','Sender 报备'],
+  '国际发送检查': ['正文','黑名单','发送频率','可用余额'],
   'API 鉴权': ['账号', '请求时间', '出口 IP'],
   '参数校验': ['号码格式', '签名匹配', '模板匹配', '填入变量'],
   '内容风控': ['敏感词', '黑名单', '发送频率', '反欺诈'],
 }
 
+const headings: Record<string,string> = {
+  '余额检查':'计费检查 · 取件通知',
+  'KYB':'KYB · 企业身份核验',
+  '国际号码校验':'+44 7700 900123   ·   EXAMPLE',
+  '国际发送检查':'EXAMPLE   ·   Your verification code is 8526.',
+}
+
+function LocalRoute({p, filing}: {p:number, filing:boolean}) {
+  const chosen = p >= .65
+  const options = filing
+    ? [['国际通道','通常需授权书'],['本地通道','当地企业资质']]
+    : [['线路 B','Sender 未开通'],['线路 A','已开通 · 可用']]
+  return <>
+    <text x="390" y="90" fontSize="19">{filing?'自主注册 Sender · EXAMPLE':'英国本地通道 · EXAMPLE'}</text>
+    {options.map(([label,detail],i)=>{
+      const x = i ? 520 : 260
+      const active = i === 1 && chosen
+      const color = active ? success : blue
+      return <g key={label} opacity={i ? 1 : 1-.52*ramp(p,[.6,.78])}>
+        <path d={`M390 98V108H${x}V123`} stroke={color} strokeWidth="2" fill="none" pathLength="1" strokeDasharray={`${ramp(p,[0,.28])} 1`}/>
+        <circle cx={x} cy="123" r="4" fill={color}/>
+        <text x={x} y="147" fontSize="19" fill={color}>{active?'✓ ':''}{label}</text>
+        <text x={x} y="174" fontSize="16" opacity={ramp(p,[.24,.45])}>{detail}</text>
+      </g>
+    })}
+  </>
+}
+
 function Actions({step,p}: {step:string,p:number}) {
+  if (step==='通道类型' || step==='本地线路匹配') return <LocalRoute p={p} filing={step==='通道类型'}/>
   const labels = checks[step]
   if (!labels) return <Routes p={p}/>
   const auth = step === 'API 鉴权'
-  const scan = step === '内容风控'
+  const scan = step === '内容风控' || step === '国际发送检查'
   const n = labels.length
   const done = Math.floor(p*n)
   const gap = 444/(n-1)
   const position = 168 + gap*Math.max(0,p*n-1)
   return <>
     <g fontSize="20">
-      {auth ? <text x="390" y="105">企业接口 · {done===n?'身份已确认':'验证调用身份'}</text> :
+      {headings[step] ? <text x="390" y="105">{headings[step]}</text> :
+      auth ? <text x="390" y="105">企业接口 · {done===n?'身份已确认':'验证调用身份'}</text> :
       <text x="390" y="105">
         <tspan fill={!scan && done===1?blue:ink}>【示例品牌】</tspan>
         <tspan fill={!scan && done===2?blue:ink}>您的取件码为 </tspan>
@@ -80,7 +114,7 @@ export function PlatformCheck({step,previous,progress,focus,exiting,x,y}:Props) 
   const opacity = exiting ? 1-focus : previous ? 1 : focus
   const blend = smooth(ramp(progress,[0,.12]))
   const p = ramp(progress,[previous ? .12 : .2,.78])
-  return <g className="sms-check" textAnchor="middle" fill={ink} opacity={opacity} aria-label={'短信平台 · '+step}>
+  return <g className="sms-check" textAnchor="middle" fill={ink} opacity={opacity} aria-label={'平台处理 · '+step}>
     <path d={`M${x} ${y} V195`} stroke={blue} strokeDasharray="4 3" strokeWidth="2"/>
     <circle cx={x} cy={y} r="5" fill={blue}/>
     <g transform={`translate(0 ${(1-opacity)*14})`}>

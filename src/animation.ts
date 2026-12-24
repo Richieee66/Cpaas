@@ -1,4 +1,4 @@
-export type ActorKind = 'application' | 'platform' | 'gateway' | 'database' | 'network' | 'mobile' | 'user'
+export type ActorKind = 'application' | 'platform' | 'gateway' | 'database' | 'network' | 'mobile' | 'user' | 'queue' | 'review'
 export type PacketKind = 'request' | 'response' | 'message' | 'connection'
 
 export interface Actor {
@@ -6,6 +6,7 @@ export interface Actor {
   name: string
   description: string
   kind: ActorKind
+  badge?: 'business' | 'chat'
   x: number
   y: number
 }
@@ -15,7 +16,11 @@ export interface SceneEvent {
   from: number
   to: number
   name: string
+  temporaryLink?: boolean
+  receipt?: 'sent' | 'delivered' | 'read'
   payload?: string
+  chat?: { sender: string; body: string; read?: boolean }
+  notification?: { sender: string; body: string }
   annotation?: { label: string; detail?: string }
   packetKind: PacketKind
   delivery?: { from: number; to: number; start: number; end: number; arrival?: boolean }

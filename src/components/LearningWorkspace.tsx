@@ -29,6 +29,7 @@ export default function LearningWorkspace() {
   const stage = current && stages[current.stage]
   const roles = scene.actors
   const statusCursor = progress < timeline.arrival[0] ? cursor - 1 : cursor
+  const orderLesson = course.name === 'Webhook' || course.name === 'WhatsApp'
   const tracked = events.slice(0, Math.max(0, statusCursor + 1)).reverse().find(event => event.messageState)?.messageState
   const trackedEvent = events.slice(0, Math.max(0, statusCursor + 1)).find(event => event.messageState)
   const gatewayId = events.slice(0, Math.max(0, statusCursor + 1))
@@ -129,8 +130,8 @@ export default function LearningWorkspace() {
       <aside key={course.name + current?.stage} className="panel details">
         <div className="sidebar-heading"><h2>{stage ? '阶段详情' : '协议概览'}</h2>{stage && <button className="overview-link" onClick={() => seek(-1)}><ArrowLeft size={11}/> 总览</button>}</div>
         <div className="details-body">
-          {tracked && course.name !== 'Webhook' && <div className="order-track"><strong>{trackedEvent?.name.replace(/_SUBMIT_RESP$/, '') || course.name} · {tracked}</strong><small>{gatewayId ? '网关消息 ID · ' + gatewayId : '消息状态随交互更新'}</small></div>}
-          {tracked && course.name === 'Webhook' && <div className="order-track"><strong>订单 #9527 · {tracked}</strong><small>MSG10001 ↔ wamid.ABC123</small></div>}
+          {tracked && !orderLesson && <div className="order-track"><strong>{trackedEvent?.name.replace(/_SUBMIT_RESP$/, '') || course.name} · {tracked}</strong><small>{gatewayId ? '网关消息 ID · ' + gatewayId : '消息状态随交互更新'}</small></div>}
+          {tracked && orderLesson && <div className="order-track"><strong>订单 #9527 · {tracked}</strong><small>MSG10001 ↔ wamid.ABC123</small></div>}
           {stage ? <><span className="eyebrow">阶段 {current.stage + 1} / {stages.length}</span><h3>{stage.title}</h3><p className="detail-subtitle">{stage.label}</p>{stage.text.split('\n').map(line => <p key={line}>{line}</p>)}</> : <><div className="protocol-title"><h3>{course.name}</h3><span className="active-tag"><i/>当前课程</span></div><p className="detail-subtitle">{course.subtitle}</p><p>{lesson.overview}</p>
             {'mapping' in course && <section className="cmpp-map">
               <h4>CPaaS 如何封装短信？</h4>
