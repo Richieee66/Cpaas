@@ -35,9 +35,9 @@ export interface Scene {
 }
 
 export const timeline = {
-  focus: [0, .27],
-  reveal: [.16, .40],
-  travel: [.37, .78],
+  focus: [0, .32],
+  reveal: [.10, .33],
+  travel: [.30, .78],
   arrival: [.78, 1],
 } as const
 

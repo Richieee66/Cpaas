@@ -7,6 +7,7 @@ import { timeline } from '../animation'
 import { speeds, usePlayback } from '../hooks/usePlayback'
 import { SequenceDiagram } from './SequenceDiagram'
 import { PacketInspector } from './PacketInspector'
+import { DnsTopology } from './DnsTopology'
 import { Topology } from '../Topology'
 import { PacketRecords } from './PacketRecords'
 import { LessonSearch } from './LessonSearch'
@@ -125,7 +126,7 @@ export default function LearningWorkspace() {
       <section className="panel diagram" aria-label="协议交互图">
         <div className="tabs" aria-label="图表视图"><button aria-pressed={view === 'topology'} onClick={() => setView('topology')}><Layers size={14}/>拓扑图</button><button aria-pressed={view === 'sequence'} onClick={() => setView('sequence')}><ListTree size={14}/>时序图</button></div>
         <span className="diagram-status" aria-live="polite"><i/>{status}</span>
-        {view === 'topology' ? <div className="canvas"><Topology scene={scene} cursor={cursor} progress={progress}/></div> : <SequenceDiagram actors={roles} events={events} cursor={cursor} onInspect={openEvent}/>}
+        {view === 'topology' ? <div className="canvas">{course.name === "DNS" ? <DnsTopology cursor={cursor} progress={progress}/> : <Topology scene={scene} cursor={cursor} progress={progress}/>}</div> : <SequenceDiagram actors={roles} events={events} cursor={cursor} onInspect={openEvent}/>}
       </section>
       <aside key={course.name + current?.stage} className="panel details">
         <div className="sidebar-heading"><h2>{stage ? '阶段详情' : '协议概览'}</h2>{stage && <button className="overview-link" onClick={() => seek(-1)}><ArrowLeft size={11}/> 总览</button>}</div>

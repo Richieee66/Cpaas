@@ -9,6 +9,8 @@ export type Interaction = SceneEvent & {
   stage: number
   messageState?: string
   json?: string
+  time?: string
+  bytes?: number
   seq?: number
   command?: string
   fields?: Field[]
@@ -84,7 +86,7 @@ const events = [
     fields: [['to', '+' + subscriber, '已注册的英国号码'], ['text', text, '本次订单通知']],
   }),
   event(0, 'HTTPS', 1, 0, 'response', '202 Accepted', '短信平台接受发送请求', '平台返回自己的消息 ID。受理后还需要交给下游投递。', {
-    payload: '已受理 · 202', status: '平台已受理',
+    annotation: { label: '202 Accepted', detail: 'message_id: ' + id }, payload: '已受理 · 202', status: '平台已受理',
     fields: [['message_id', id, '企业用这个 ID 关联 Webhook']],
   }),
   event(0, 'SMPP', 1, 2, 'message', 'submit_sm', '交给英国运营商', '短信平台通过已绑定的 SMPP 会话向英国运营商提交短信，并请求最终回执。', {

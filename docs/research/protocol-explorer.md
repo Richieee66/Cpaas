@@ -34,3 +34,10 @@
 已对照总览、单步、播放、时序、搜索和深色主题。保留本地播放器的事件计时模型与进度条；根据用户反馈，倍速已缩减为 0.5×、1×、1.5×、2×，传输使用按协议着色的直线圆点，阶段显示绿色完成标志与蓝色旋转进度环。未照搬原站独立的教学镜头与数据包时间模型。中文排版、SMPP 的线路布局、手机图形及深色素材处理仍与原站有差异。
 
 本地截图与检查脚本位于被忽略的 `output/playwright/`：`source-overview-1440.png`、`source-step-1440.png`、`clone-overview-1440.png` 等。后续根据用户观感调整，不能将本轮称为所有状态逐像素一致。
+
+## 2026-12-25 中文排版与拓扑设备
+
+- 参考站简体中文首页 / 对应本地 /，入口在 src/app/page.tsx，中文字体回退及字号在 src/style.css。保留本地课程、顶部工具和移动端目录布局。
+- 在 1600×940、1920×1080 和 390×844 对照 DNS 总览。桌面品牌 27px，目录标题 20px，课程 14px / 12.6px，概览正文 12.2px / 19.5px，表格 13px。沿用本地 Noto Sans Mono 字体文件。
+- 原站首页 SVG 中的 internet 设备组保存到 public/reference/protocol-explorer/internet.svg，补入独立阴影定义。复用已有 client、web、dns、router。src/components/DnsTopology.tsx 和 src/Topology.tsx 显示设备；手机、用户和队列沿用本地绘图并统一描边与投影。
+- src/components/PacketMotion.tsx 仅放大报文标签 26%，保持圆点尺寸、短间距及运动路径。

@@ -34,7 +34,7 @@ export function usePlayback(events: readonly SceneEvent[]) {
     let previous = performance.now()
     let frame: number
     function tick(now: number) {
-      elapsed.current = Math.min(1, elapsed.current + Math.max(0, now - previous) * speed / duration)
+      elapsed.current = Math.min(1, elapsed.current + Math.min(100, Math.max(0, now - previous)) * speed / duration)
       previous = now
       setProgress(elapsed.current)
       if (elapsed.current === 1) {

@@ -1,4 +1,5 @@
 ﻿import * as cmpp from './cmpp'
+import * as dns from './dns'
 import * as domesticSms from './domesticSms'
 import * as internationalSms from './internationalSms'
 import * as smpp from './smpp'
@@ -9,6 +10,7 @@ import * as whatsapp from './whatsapp'
 
 export const courses = [
   { ...smpp, name:'SMPP', category:'协议', subtitle:'Short Message Peer-to-Peer', path:'中国企业 → 英国收信手机', note:'HTTPS 接入、SMPP 直连、运营商投递和最终送达回执。', reference:'SMPP v3.4 规范' },
+  { ...dns, name:'DNS', category:'协议', subtitle:'Domain Name System', path:'客户端 → 递归解析器 → 根域 → .com → 权威服务器', note:'跟踪 www.example.com 的 A 记录查询，观察两次转介、权威应答与缓存。', reference:'RFC 1034 · 域名系统' },
   { ...webhook, name:'Webhook', category:'协议', subtitle:'基于 HTTP 的事件通知', path:'企业 ↔ CPaaS ↔ Meta ↔ 买家', note:'追踪订单 #9527 的发货通知、已读回执和买家回复。', reference:'Meta Webhook 文档' },
   { ...cmpp, name:'CMPP', category:'协议', subtitle:'中国移动点对点协议 · 2.0', path:'云速物流 ↔ 中国移动 ↔ 用户', note:'跟踪取件码 8526 的送达报告和用户回复，观察同一条连接如何收发短信。', reference:'CMPP 2.0 规范' },
   { ...sgip, name:'SGIP', category:'协议', subtitle:'中国联通短信网关协议 · 1.2', path:'企业应用 ↔ 中国联通 SGIP 网关 ↔ 用户', note:'查看 BIND、SUBMIT、REPORT、DELIVER 与解绑流程。', reference:'SGIP 1.2 协议参考（第三方镜像）' },
