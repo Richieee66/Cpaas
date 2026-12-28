@@ -1,12 +1,28 @@
-'use client'
-
-import { useEffect, useRef, useState } from 'react'
-import type { SceneEvent } from '../animation'
+import { sceneTimeline } from './sceneTimeline'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import type { Interaction } from './types'
 
 export const speeds = [0.5, 1, 1.5, 2] as const
 const baseRate = 1.1 * 1.3
 
-export function usePlayback(events: readonly SceneEvent[]) {
+
+export interface MailPlayer {
+  seekPacket(index:number):void
+  jump(stage:number):void
+  speed(value:number):void
+  theme(dark:boolean):void
+  toggle():void
+  pause():void
+  dispose():void
+}
+export interface PlayerHost {
+  notify(index:number,progress:number,playing:boolean):void
+  attach(player:MailPlayer):void
+  detach():void
+}
+
+export function usePlayback(events: readonly Interaction[], native=false, staged=false) {
+  const plan=useMemo(()=>staged ? sceneTimeline(events) : [],[events,staged])
   const last = events.length - 1
   const [cursor, setCursor] = useState(-1)
   const [playing, setPlaying] = useState(false)
@@ -15,7 +31,30 @@ export function usePlayback(events: readonly SceneEvent[]) {
   const [stopAt, setStopAt] = useState<number | null>(null)
   const elapsed = useRef(1)
   const current = events[cursor]
+  const action=plan[cursor]
+  const travel=(current?.durationMs ?? 1900)/baseRate
+  const duration=travel+(action?.lead ?? 0)
   const complete = cursor === last && progress === 1
+
+
+  const player=useRef<MailPlayer|null>(null)
+  const initial=useRef({cursor,playing,speed})
+  initial.current={cursor,playing,speed}
+  const host=useMemo<PlayerHost>(()=>({
+    attach(api){
+      player.current=api
+      const state=initial.current
+      api.speed(state.speed)
+      if(state.playing) api.jump(events[state.cursor]?.stage ?? 0)
+      else api.seekPacket(state.cursor)
+    },
+    detach(){player.current?.dispose();player.current=null},
+    notify(index,value,running){
+      position(index,value)
+      setPlaying(running)
+    },
+  }),[events])
+  useEffect(()=>{player.current?.speed(speed)},[speed])
 
   function position(index: number, value: number) {
     elapsed.current = value
@@ -29,8 +68,8 @@ export function usePlayback(events: readonly SceneEvent[]) {
   }, [])
 
   useEffect(() => {
-    if (!playing) return
-    const duration = (current?.durationMs ?? 1900) / baseRate
+    if (native || !playing) return
+
     let previous = performance.now()
     let frame: number
     function tick(now: number) {
@@ -46,21 +85,24 @@ export function usePlayback(events: readonly SceneEvent[]) {
     }
     frame = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(frame)
-  }, [playing, cursor, speed, current, last, stopAt])
+  }, [duration, native, playing, cursor, speed, current, last, stopAt])
 
   function playStage(first: number, end: number) {
+    if(player.current && events[first]) player.current.jump(events[first].stage ?? 0)
     setStopAt(end)
     position(first, 0)
     setPlaying(true)
   }
 
   function seek(index: number, limit = last) {
+    player.current?.seekPacket(Math.max(-1, Math.min(last,index)))
     setStopAt(null)
     setPlaying(false)
     position(Math.max(-1, Math.min(limit, index)), 1)
   }
 
   function toggle() {
+    if(player.current){player.current.toggle();return}
     if (playing) {
       setPlaying(false)
       return
@@ -77,5 +119,7 @@ export function usePlayback(events: readonly SceneEvent[]) {
     localStorage.setItem('playback-speed', String(value))
   }
 
-  return { cursor, playing, speed, progress, complete, playStage, seek, toggle, changeSpeed, pause: () => setPlaying(false) }
+  const ms=progress*duration
+  const packet=action && progress<1 ? Math.max(0,(ms-action.lead)/travel) : progress
+  return { transition:action && {...action,ms}, cursor, playing, speed, progress:packet, complete, playStage, seek, toggle, changeSpeed, host, pause: () => {player.current?.pause();setPlaying(false)} }
 }

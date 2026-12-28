@@ -1,35 +1,7 @@
-import { mix, ramp, timeline, type SceneEvent } from '../animation'
+import { mix, packetCaption, ramp, timeline } from '../engine/animation'
+import type { SceneEvent } from '../engine/types'
 
-type Point = {x:number; y:number}
-
-export function cameraEase(t:number) {
-  return t < .5 ? 4*t**3 : 1-4*(1-t)**3
-}
-
-type Segment = {start: Point; end: Point}
-
-export function lane(from:Point,to:Point,inset:number,offset:number):Segment {
-  const length=Math.hypot(to.x-from.x,to.y-from.y)||1
-  const x=(to.x-from.x)/length, y=(to.y-from.y)/length
-  const pad=Math.min(inset,length/3)
-  return {
-    start:{x:from.x+x*pad+y*offset,y:from.y+y*pad-x*offset},
-    end:{x:to.x-x*pad+y*offset,y:to.y-y*pad-x*offset},
-  }
-}
-
-function trace(path:Segment[],fraction:number) {
-  const edges=path.map(({start,end})=>({start,end,length:Math.hypot(end.x-start.x,end.y-start.y)}))
-  const length=edges.reduce((sum,edge)=>sum+edge.length,0)
-  const pause=length*.075
-  let remaining=fraction*(length+pause*(edges.length-1))
-  for(const edge of edges) {
-    if(remaining<=edge.length+pause) return {edge,distance:Math.min(edge.length,remaining)}
-    remaining-=edge.length+pause
-  }
-  const edge=edges[edges.length-1]
-  return {edge,distance:edge.length}
-}
+import { trace, type Segment } from '../engine/routes'
 
 const measure=(text:string,size:number)=>Array.from(text).reduce((sum,c)=>sum+size*(c.charCodeAt(0)>255?1:.63),0)
 
@@ -50,11 +22,10 @@ export function PacketMotion({event,progress,path}:Props) {
     return {x:mix(edge.start.x,edge.end.x,t),y:mix(edge.start.y,edge.end.y,t)}
   }
   const point=at(0)
-  const {label,detail}=event.annotation??{label:event.name}
-  const lines=detail?.split('\n')??[]
+  const {label,lines}=packetCaption(event)
   const width=Math.ceil(Math.max(measure(label,12),...lines.map(line=>measure(line,10))))+16
   const body=lines.length ? 9+15*lines.length : 0
-  const darkHeader=['配置','转介','投递'].includes(event.layer)
+  const darkHeader=['配置','引荐','投递','SMTP命令','IMAP命令'].includes(event.layer)
   return <g className={'moving-packet layer-'+event.layer} pointerEvents="none" opacity={1-exit**3}>
     {[10,20,30].map((gap,i)=>{
       const tail=at(gap)

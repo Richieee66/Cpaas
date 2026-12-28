@@ -1,0 +1,47 @@
+:root {
+  --protocol-配置: #F5B800;
+  --protocol-DNS: #2474F5;
+  --protocol-HTTPS: #00AC76;
+  --protocol-SMTP: #7957E8;
+  --protocol-IMAP: #089DB5;
+  --protocol-Webhook: #F07832;
+  --protocol-TCP: #267354;
+  --protocol-TLS: #B1529D;
+  --protocol-SMPP: #3262CF;
+  --protocol-MAP: #9750BF;
+  --protocol-投递: #E1A100;
+  --protocol-运营商网络: #9271DE;
+  --protocol-平台处理: #127F9B;
+  --protocol-平台内部: #6C58AB;
+  --protocol-CMPP: #345FC9;
+  --protocol-SGIP: #147D64;
+  --protocol-SMGP: #A35C00;
+  --protocol-API: #138861;
+  --protocol-事件: #9B4AC2;
+  --protocol-查询: #2474F5;
+  --protocol-回答: #00AC76;
+  --protocol-引荐: #F5B800;
+}
+
+.layer-配置 { color: var(--protocol-配置); --packet-fill: var(--protocol-配置) }
+.layer-DNS { color: var(--protocol-DNS); --packet-fill: var(--protocol-DNS) }
+.layer-HTTPS { color: var(--protocol-HTTPS); --packet-fill: var(--protocol-HTTPS) }
+.layer-SMTP { color: var(--protocol-SMTP); --packet-fill: var(--protocol-SMTP) }
+.layer-IMAP { color: var(--protocol-IMAP); --packet-fill: var(--protocol-IMAP) }
+.layer-Webhook { color: var(--protocol-Webhook); --packet-fill: var(--protocol-Webhook) }
+.layer-TCP { color: var(--protocol-TCP); --packet-fill: var(--protocol-TCP) }
+.layer-TLS { color: var(--protocol-TLS); --packet-fill: var(--protocol-TLS) }
+.layer-SMPP { color: var(--protocol-SMPP); --packet-fill: var(--protocol-SMPP) }
+.layer-MAP { color: var(--protocol-MAP); --packet-fill: var(--protocol-MAP) }
+.layer-投递 { color: var(--protocol-投递); --packet-fill: var(--protocol-投递) }
+.layer-运营商网络 { color: var(--protocol-运营商网络); --packet-fill: var(--protocol-运营商网络) }
+.layer-平台处理 { color: var(--protocol-平台处理); --packet-fill: var(--protocol-平台处理) }
+.layer-平台内部 { color: var(--protocol-平台内部); --packet-fill: var(--protocol-平台内部) }
+.layer-CMPP { color: var(--protocol-CMPP); --packet-fill: var(--protocol-CMPP) }
+.layer-SGIP { color: var(--protocol-SGIP); --packet-fill: var(--protocol-SGIP) }
+.layer-SMGP { color: var(--protocol-SMGP); --packet-fill: var(--protocol-SMGP) }
+.layer-API { color: var(--protocol-API); --packet-fill: var(--protocol-API) }
+.layer-事件 { color: var(--protocol-事件); --packet-fill: var(--protocol-事件) }
+.layer-查询 { color: var(--protocol-查询); --packet-fill: var(--protocol-查询) }
+.layer-回答 { color: var(--protocol-回答); --packet-fill: var(--protocol-回答) }
+.layer-引荐 { color: var(--protocol-引荐); --packet-fill: var(--protocol-引荐) }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, type CSSProperties } from 'react'
-import type { Actor } from '../animation'
-import type { Interaction } from '../smpp'
+import type { Actor } from '../engine/types'
+import type { Interaction } from '../engine/types'
 
 interface Props {
   actors: readonly Actor[]

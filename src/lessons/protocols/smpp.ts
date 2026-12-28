@@ -1,22 +1,7 @@
-import type { Actor, Scene, SceneEvent } from './animation'
+import type { Actor, Scene, SceneEvent, Interaction, Stage } from '../../engine/types'
 
 type Field = [name: string, value: string, meaning: string]
 type Layer = string
-export type Interaction = SceneEvent & {
-  layer: Layer
-  summary: string
-  title: string
-  stage: number
-  messageState?: string
-  json?: string
-  time?: string
-  bytes?: number
-  seq?: number
-  command?: string
-  fields?: Field[]
-  status?: string
-}
-
 const subscriber = '447700900123'
 const origin = [
   { name: '中国企业应用', id: '企业应用', description: '向已注册的海外用户发送短信', kind: 'application', x: 105, y: 325 },
@@ -36,13 +21,6 @@ const actors: Actor[] = [
   { name: country + '运营商网络', id: country + ' MSC', description: '当前服务网络负责联系手机', kind: 'network', x: 493, y: 345 },
   { name: '收信手机', id: 'MS', description: '英国号码，身在英国', kind: 'mobile', x: 689, y: 370 },
 ]
-export interface Stage {
-  title: string
-  label: string
-  text: string
-  glossary?: readonly (readonly [string, string])[]
-}
-
 export const lesson = {
   title: '国际短信投递',
   protocols: 'HTTPS → SMPP',

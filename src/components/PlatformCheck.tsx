@@ -1,4 +1,4 @@
-import { ramp, smooth } from '../animation'
+import { ramp, smooth } from '../engine/animation'
 
 const blue = 'var(--blue)'
 const muted = 'var(--muted)'

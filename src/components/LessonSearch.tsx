@@ -1,6 +1,6 @@
 import { ArrowUpRight, Search, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { courses, type Course } from '../courses'
+import { courses, type Course } from '../lessons'
 
 const items = courses.flatMap(course => {
   const {lesson, stages, events} = course

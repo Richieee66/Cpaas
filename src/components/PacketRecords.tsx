@@ -1,7 +1,7 @@
 import { ChevronDown, Pause, Play, RotateCcw, StepBack } from 'lucide-react'
 import { useEffect, useRef } from 'react'
-import type { Course } from '../courses'
-import { timeline } from '../animation'
+import type { Course } from '../lessons'
+import { timeline } from '../engine/animation'
 
 interface Props {
   course: Course
@@ -22,7 +22,6 @@ interface Props {
 export function PacketRecords({ course, cursor, progress, playing, complete, speed, speeds, onSpeed, onSeek, onToggle, onInspect }: Props) {
   const table = useRef<HTMLDivElement>(null)
   const { events, lesson, scene } = course
-  const dns = course.name === 'DNS'
   const last = events.length - 1
   const { actors: roles } = scene
   const visibleEvents = cursor < 0 ? events : events.slice(0, cursor + (progress >= timeline.arrival[0] ? 1 : 0))
@@ -35,7 +34,7 @@ export function PacketRecords({ course, cursor, progress, playing, complete, spe
   <section className="panel records">
     <div className="records-heading">
       <div className="records-title"><h2>报文流</h2><span className="clock">{cursor < 0 ? `预览 ${events.length} 条` : `${visibleEvents.length} / ${events.length}`}</span></div>
-      <div className="colour-key" aria-label="协议图例">{lesson.layers.map(layer => <span key={layer.id}><i className={`dot layer-${layer.id}`}/>{layer.id}</span>)}</div>
+      <div className="colour-key" aria-label="协议图例">{lesson.layers.map(layer => <span key={layer.id}><i className={`dot layer-${layer.id}`}/>{layer.id}</span>)}{course.legend && <small>{course.legend}</small>}</div>
       <div className="player" role="group" aria-label="播放控制">
         <label className="speed-control" title="调整播放倍速">
           <select aria-label="播放倍速" value={speed} onChange={event => onSpeed(Number(event.target.value))}>
@@ -50,10 +49,26 @@ export function PacketRecords({ course, cursor, progress, playing, complete, spe
       </div>
     </div>
     <div className="table-wrap" ref={table}>
-      <table><thead><tr><th scope="col">序号</th>{dns && <th scope="col">时间</th>}<th scope="col">来源</th><th scope="col">去向</th><th scope="col">协议</th><th scope="col">交互信息</th><th scope="col">{dns ? '大小' : course.name === 'Webhook' ? '阶段' : '序列号'}</th></tr></thead><tbody>
-        {visibleEvents.map((event, index) => <tr key={index} className={index === cursor ? 'current-row' : ''}><td><span className={`packet-number layer-${event.layer}`}>{index + 1}</span></td>{dns && <td>{event.time}</td>}<td>{roles[event.from].id}</td><td>{roles[event.to].id}</td><td>{dns ? 'DNS' : event.layer}</td><td><button onClick={() => onInspect(index)}>{event.name}</button></td><td>{dns ? event.bytes+' B' : course.name === 'Webhook' ? event.stage + 1 : event.seq ?? '—'}</td></tr>)}
-        {!visibleEvents.length && <tr><td colSpan={dns?7:6}>等待报文到达接收方…</td></tr>}
-      </tbody></table>
+      <table>
+        <thead><tr>
+          {['序号','来源','去向','协议','报文内容','交互说明'].map(column =>
+            <th key={column} scope="col">{column}</th>
+          )}
+        </tr></thead>
+        <tbody>
+          {visibleEvents.map((event, index) => (
+            <tr key={index} className={index === cursor ? 'current-row' : ''}>
+              <td><span className={`packet-number layer-${event.layer}`}>{index + 1}</span></td>
+              <td>{roles[event.from].id}</td>
+              <td>{roles[event.to].id}</td>
+              <td>{event.protocol || course.protocol || event.layer}</td>
+              <td><button onClick={() => onInspect(index)}>{event.name}</button></td>
+              <td>{event.title}</td>
+            </tr>
+          ))}
+          {!visibleEvents.length && <tr><td colSpan={6}>等待报文到达接收方…</td></tr>}
+        </tbody>
+      </table>
     </div>
     <div className="scrubber"><input type="range" min={-1} max={last} value={cursor} onChange={event => onSeek(Number(event.target.value))} aria-label="播放进度"/><span className="clock">{cursor < 0 ? '总览' : `第 ${cursor + 1} 条`}</span></div>
   </section>

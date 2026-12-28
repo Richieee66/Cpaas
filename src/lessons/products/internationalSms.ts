@@ -1,6 +1,5 @@
-import type { Actor } from './animation'
-import type { Interaction, Stage } from './smpp'
-export { spec } from './smpp'
+import type { Actor, Interaction, Stage } from '../../engine/types'
+export { spec } from '../protocols/smpp'
 
 export const lesson = {
   title: '本地通道',
@@ -30,7 +29,7 @@ export const stages: Stage[] = [
 
 type Fields = NonNullable<Interaction['fields']>
 function send(stage:number, layer:string, from:number, to:number, name:string, title:string, summary:string, fields:Fields=[], response=false, durationMs=1950):Interaction {
-  return {stage,layer,from,to,name,title,summary,fields,durationMs,status:title,packetKind:response?'response':'message',annotation:{label:title,detail:name}}
+  return {stage,layer,from,to,name,title,summary,fields,durationMs,status:title,packetKind:response?'response':'message'}
 }
 function check(stage:number, name:string, title:string, summary:string, duration=3900) {
   return send(stage,'平台处理',1,1,name,title,summary,[],false,duration)

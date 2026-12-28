@@ -41,3 +41,9 @@
 - 在 1600×940、1920×1080 和 390×844 对照 DNS 总览。桌面品牌 27px，目录标题 20px，课程 14px / 12.6px，概览正文 12.2px / 19.5px，表格 13px。沿用本地 Noto Sans Mono 字体文件。
 - 原站首页 SVG 中的 internet 设备组保存到 public/reference/protocol-explorer/internet.svg，补入独立阴影定义。复用已有 client、web、dns、router。src/components/DnsTopology.tsx 和 src/Topology.tsx 显示设备；手机、用户和队列沿用本地绘图并统一描边与投影。
 - src/components/PacketMotion.tsx 仅放大报文标签 26%，保持圆点尺寸、短间距及运动路径。
+
+## SMTP 与 IMAP 原版动画
+
+来源为 [AliShafiee2003/protocol-explorer](https://github.com/AliShafiee2003/protocol-explorer)，原项目作者 Dilum Sanjaya。取自 assets/index-4NePqLyW.js、index-D7FMEo1m.css、zh-DWvsr0s_.js 和对应的 Iosevka 字体。字体许可见 public/reference/mail/Iosevka-LICENSE.md。
+
+从发布包提取 SMTP、IMAP 依赖的 SVG、镜头、时间轴、动画与中文词条，增加按报文定位能力并遮盖示例凭据。原始应用外壳与其他课程不加载。增强版仓库未附明确的项目许可，公开分发前需确认授权。

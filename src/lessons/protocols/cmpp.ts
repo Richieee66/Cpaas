@@ -1,5 +1,4 @@
-import type { Actor } from './animation'
-import type { Interaction, Stage } from './smpp'
+import type { Actor, Interaction, Stage } from '../../engine/types'
 
 export const spec = 'https://www.kannel.org/~tolj/specs/CMPP2/CMPP-2.0.pdf'
 const mobile = '138****1234'
@@ -40,7 +39,7 @@ export const stages: Stage[] = [
 type Fields = NonNullable<Interaction['fields']>
 function step(stage:number,layer:Interaction['layer'],from:number,to:number,name:string,title:string,summary:string,status:string,fields:Fields = [],response=false): Interaction {
   return {stage,layer,from,to,name,title,summary,status,fields,packetKind:response?'response':'message',
-    durationMs:2200,annotation:{label:title,detail:name}}
+    durationMs:2200}
 }
 const commands = {CONNECT:1, TERMINATE:2, SUBMIT:4, DELIVER:5, ACTIVE_TEST:8}
 function packet(stage:number,cmd:keyof typeof commands,seq:number,response:boolean,title:string,summary:string,status:string,fields:Fields=[]): Interaction {
@@ -64,7 +63,7 @@ export const events: Interaction[] = [
   {...step(1,'HTTPS',0,1,'POST /sms','提交通知','云速物流提交用户号码和取件通知，平台校验企业身份并选择移动通道。','收到企业请求'),json:json({mobile,content})},
   {...step(1,'HTTPS',1,0,'202 Accepted','返回平台编号','企业可以用 SMS-0001 跟踪进度。这一步只代表平台已经接单。','平台已受理',[],true),json:json({message_id:'SMS-0001'}),messageState:'平台已受理'},
   packet(1,'SUBMIT',1024,false,'下发取件码','平台通过已有连接发送短信，并要求网关返回最终状态。','等待网关应答',[['Registered_Delivery','1','要求状态报告'],['Service_Id','LOGISTICS','业务代码'],['Src_Id',service,'用户看到的服务号码'],['Dest_terminal_Id',mobile,'目标用户'],['Msg_Fmt','8','UCS2 编码'],['Msg_Length',String(content.length*2),'正文字节数'],['Msg_Content',content,'短信正文']]),
-  {...packet(1,'SUBMIT',1024,true,'网关受理','网关返回 Msg_Id。平台将它与 SMS-0001 关联，等待投递结果。','网关已受理',[['Result','0','提交成功'],['Msg_Id',id,'网关分配的原短信编号']]),messageState:'网关已受理'},
+  {...packet(1,'SUBMIT',1024,true,'网关受理','网关返回 Msg_Id。平台将它与 SMS-0001 关联，等待投递结果。','网关已受理',[['Result','0','提交成功'],['Msg_Id',id,'网关分配的原短信编号']]),messageState:'网关已受理',trackingDetail:'网关消息 ID · '+id},
   step(2,'投递',2,3,'转交短信','交给短信中心','网关将目的号码和短信内容交给短信中心。运营商内部链路为示意。','等待投递'),
   step(2,'投递',3,4,'取件码 8526','投递到手机','短信中心经移动网络将取件通知投递到用户设备。','设备已接收',[['发件号码',service,'回复时的目标号码'],['正文',content,'用户收到的短信']]),
   step(2,'投递',4,3,'终端确认','确认收到短信','移动网络将终端接收结果反馈给短信中心。平台此时还没拿到报告。','等待状态报告',[],true),

@@ -1,4 +1,4 @@
-export type ActorKind = 'application' | 'platform' | 'gateway' | 'database' | 'network' | 'mobile' | 'user' | 'queue' | 'review'
+export type ActorKind = 'application' | 'platform' | 'gateway' | 'database' | 'network' | 'mobile' | 'user' | 'queue' | 'review' | 'inbox'
 export type PacketKind = 'request' | 'response' | 'message' | 'connection'
 
 export interface Actor {
@@ -6,6 +6,8 @@ export interface Actor {
   name: string
   description: string
   kind: ActorKind
+  mailRole?: 'outgoing' | 'incoming'
+  labelAbove?: boolean
   badge?: 'business' | 'chat'
   x: number
   y: number
@@ -13,15 +15,20 @@ export interface Actor {
 
 export interface SceneEvent {
   layer: string
+  protocol?: string
   from: number
   to: number
   name: string
+  title?: string
   temporaryLink?: boolean
   receipt?: 'sent' | 'delivered' | 'read'
   payload?: string
   chat?: { sender: string; body: string; read?: boolean }
+  inbox?: { sender:string; subject:string }
   notification?: { sender: string; body: string }
-  annotation?: { label: string; detail?: string }
+  seq?: number
+  fields?: [name:string,value:string,meaning:string][]
+  annotation?: { label: string; detail?: string; showField?: boolean }
   packetKind: PacketKind
   delivery?: { from: number; to: number; start: number; end: number; arrival?: boolean }
   lost?: boolean
@@ -34,21 +41,23 @@ export interface Scene {
   regions?: readonly { label: string; x: number; y: number; width: number; height: number }[]
 }
 
-export const timeline = {
-  focus: [0, .32],
-  reveal: [.10, .33],
-  travel: [.30, .78],
-  arrival: [.78, 1],
-} as const
-
-export function ramp(value: number, [start, end]: readonly [number, number]) {
-  return Math.max(0, Math.min(1, (value - start) / (end - start)))
+export type Interaction = SceneEvent & {
+  summary: string
+  title: string
+  stage: number
+  trackingDetail?: string
+  messageState?: string
+  json?: string
+  time?: string
+  bytes?: number
+  command?: string
+  status?: string
 }
 
-export function smooth(value: number) {
-  return value * value * (3 - 2 * value)
-}
-
-export function mix(from: number, to: number, amount: number) {
-  return from + (to - from) * amount
+export interface Stage {
+  facts?: readonly (readonly [string,string])[]
+  title: string
+  label: string
+  text: string
+  glossary?: readonly (readonly [string, string])[]
 }

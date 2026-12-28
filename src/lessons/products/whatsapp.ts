@@ -1,5 +1,4 @@
-import type { Actor } from './animation'
-import type { Interaction, Stage } from './smpp'
+import type { Actor, Interaction, Stage } from '../../engine/types'
 
 export const spec = 'https://www.postman.com/meta/whatsapp-business-platform/documentation/du6gzjv/embedded-signup'
 export const lesson = {
@@ -29,7 +28,7 @@ export const stages: Stage[] = [
 
 type Fields = NonNullable<Interaction['fields']>
 function step(stage:number,layer:string,from:number,to:number,name:string,title:string,summary:string,fields:Fields=[],durationMs=2200):Interaction {
-  return {stage,layer,from,to,name,title,summary,fields,durationMs,temporaryLink:(from===0 && to===2)||(from===2 && to===0),status:title,packetKind:'message',annotation:{label:title,detail:name}}
+  return {stage,layer,from,to,name,title,summary,fields,durationMs,temporaryLink:(from===0 && to===2)||(from===2 && to===0),status:title,packetKind:'message'}
 }
 const chat = {sender:'Example Store',body:'Your order #9527 has shipped.'}
 const ids:Fields = [['message_id','MSG10001','平台编号'],['wamid','wamid.ABC123','Meta 消息编号']]

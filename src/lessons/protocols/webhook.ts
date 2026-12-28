@@ -1,5 +1,4 @@
-import type { Actor } from './animation'
-import type { Interaction, Stage } from './smpp'
+import type { Actor, Interaction, Stage } from '../../engine/types'
 
 export const spec = 'https://developers.facebook.com/documentation/business-messaging/whatsapp/webhooks/overview'
 
@@ -28,7 +27,7 @@ function step(stage: number, layer: Interaction['layer'], from: number, to: numb
   name: string, title: string, summary: string, status: string, fields: Interaction['fields'],
   packetKind: Interaction['packetKind'] = 'request'): Interaction {
   return {stage, layer, from, to, name, title, summary, status, fields, packetKind,
-    durationMs: 2500, annotation: {label:title, detail:name}}
+    durationMs: 2500}
 }
 
 const out = 'wamid.ABC123'

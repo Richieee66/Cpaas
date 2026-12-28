@@ -1,5 +1,4 @@
-﻿import type { Actor, SceneEvent } from './animation'
-import type { Interaction, Stage } from './smpp'
+﻿import type { Actor, SceneEvent, Interaction, Stage } from '../../engine/types'
 
 export const spec = 'https://www.ctiforum.com/standard/2001/TC1-SMGPSpecification.htm'
 export const lesson = {
@@ -30,10 +29,10 @@ let packetSequence = 3000
 function packet(stage: number, command: string, from: number, request: boolean, title: string, summary: string, fields: Fields = []): Interaction {
   const n = packetSequence++
   const name = `SMGP_${command}${request ? '' : '_RESP'}`
-  return { stage, layer: 'SMGP', from, to: from === 2 ? 1 : 2, name, title, summary, status: title, packetKind: request ? 'message' : 'response', durationMs: 2100, annotation: { label: title, detail: name }, fields: [['Sequence_Id', String(n), '请求与应答配对'], ...fields] }
+  return { stage, layer: 'SMGP', from, to: from === 2 ? 1 : 2, name, title, summary, status: title, packetKind: request ? 'message' : 'response', durationMs: 2100, fields: [['Sequence_Id', String(n), '请求与应答配对'], ...fields] }
 }
 function event(stage: number, layer: string, from: number, to: number, name: string, title: string, summary: string, packetKind: SceneEvent['packetKind'] = 'message', fields: Fields = []): Interaction {
-  return { stage, layer, from, to, name, title, summary, status: title, packetKind, durationMs: 1900, annotation: { label: title, detail: name }, fields }
+  return { stage, layer, from, to, name, title, summary, status: title, packetKind, durationMs: 1900, fields }
 }
 export const events: Interaction[] = [
   event(0, 'TCP', 1, 2, 'SYN', '建立 TCP 连接', '平台连接短信网关。'),

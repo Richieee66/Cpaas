@@ -10,9 +10,9 @@ if (!Number.isInteger(port) || port < 1 || port > 65535 || !host) {
   throw new Error('用法：npm run preview -- [端口] [--bind 地址]')
 }
 
-const root = resolve('out')
+const root = resolve('dist')
 await stat(resolve(root, 'index.html')).catch(() => {
-  throw new Error('未找到 out/index.html，请先运行 npm run build。')
+  throw new Error('未找到 dist/index.html，请先运行 npm run build。')
 })
 const mime = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',

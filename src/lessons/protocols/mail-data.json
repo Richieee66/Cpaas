@@ -1,0 +1,973 @@
+{
+  "smtp": {
+    "overview": "SMTP 负责传送邮件：从你的邮件应用到你的邮件服务商的服务器，再从那台服务器到收件人的服务器。它是一段由简短文本命令组成的对话，每条命令都会得到一个三位数的应答码。读邮件是另一回事，由 IMAP 或 POP3 完成。",
+    "facts": [
+      [
+        "层",
+        "应用层（第 7 层）"
+      ],
+      [
+        "端口",
+        "465/587 提交，25 中继"
+      ],
+      [
+        "传输层",
+        "TCP，通常带 TLS"
+      ],
+      [
+        "命令",
+        "EHLO, MAIL, RCPT, DATA"
+      ],
+      [
+        "应答",
+        "2xx 成功，3xx 继续，4/5xx 错误"
+      ],
+      [
+        "定义于",
+        "RFC 5321, RFC 6409"
+      ]
+    ],
+    "title": "发送邮件",
+    "stages": [
+      {
+        "title": "安全连接",
+        "label": "端口 465，从一开始就是 TLS",
+        "text": "Alice 点击发送。她的邮件应用连接到服务商的提交服务器 smtp.example.com 的 465 端口。在这个端口上 TLS 会立即开始，所以整段 SMTP 对话（包括她的密码）都是加密的。",
+        "facts": [
+          [
+            "服务器",
+            "smtp.example.com:465"
+          ],
+          [
+            "安全",
+            "从一开始就是 TLS"
+          ],
+          [
+            "之后",
+            "TLS 中的 SMTP"
+          ]
+        ]
+      },
+      {
+        "title": "问候与登录",
+        "label": "EHLO，然后 AUTH",
+        "text": "服务器用代码 220 问候。应用说 EHLO，服务器列出它支持的功能，其中包括 AUTH。应用用 AUTH PLAIN（用户名和密码，经 base64 编码）登录，得到 235：认证成功。",
+        "facts": [
+          [
+            "问候",
+            "220 … ESMTP"
+          ],
+          [
+            "支持的功能",
+            "AUTH, PIPELINING, SIZE …"
+          ],
+          [
+            "登录结果",
+            "235 2.7.0"
+          ]
+        ]
+      },
+      {
+        "title": "发送邮件",
+        "label": "先信封，后内容",
+        "text": "MAIL FROM 和 RCPT TO 是信封：发件人和收件人。PIPELINING 让三条命令可以共用一个数据包。354 之后是邮件本身，以只有一个点的一行结束。",
+        "facts": [
+          [
+            "信封",
+            "alice@ → bob@example.org"
+          ],
+          [
+            "内容结束",
+            "只有“.”的一行"
+          ],
+          [
+            "结果",
+            "250 Ok: queued"
+          ]
+        ]
+      },
+      {
+        "title": "找到 Bob 的服务器",
+        "label": "在 DNS 中查询 MX",
+        "text": "Alice 的服务商现在要把邮件投递到 example.org。它向 DNS 查询这个域名的 MX 记录（其中写明接收其邮件的服务器），然后再查询那台服务器的地址。",
+        "facts": [
+          [
+            "MX 记录",
+            "10 mx.example.org"
+          ],
+          [
+            "地址",
+            "A 198.51.100.25"
+          ],
+          [
+            "查询方",
+            "Alice 的服务商"
+          ]
+        ]
+      },
+      {
+        "title": "服务器到服务器",
+        "label": "端口 25，用 STARTTLS 升级",
+        "text": "服务商连接到 mx.example.org 的 25 端口。这段对话以明文开始：问候和 EHLO 的回复中宣告了 STARTTLS，服务商请求它，收到 220 后，双方切换到 TLS。",
+        "facts": [
+          [
+            "服务器",
+            "mx.example.org:25"
+          ],
+          [
+            "开始时为",
+            "明文"
+          ],
+          [
+            "升级",
+            "STARTTLS → 220 → TLS"
+          ]
+        ]
+      },
+      {
+        "title": "投递",
+        "label": "再走一遍同样的流程",
+        "text": "TLS 开启后，服务商重新发送 EHLO，然后是信封和邮件，这时邮件已加上 DKIM 签名和一个 Received 头部。Bob 的服务器检查 SPF、DKIM 和 DMARC 后接收了它。",
+        "facts": [
+          [
+            "是否需要登录",
+            "否（服务器之间）"
+          ],
+          [
+            "消息",
+            "1,316 字节（已签名）"
+          ],
+          [
+            "结果",
+            "250 Ok: queued"
+          ]
+        ]
+      }
+    ],
+    "outro": {
+      "title": "邮件已投递",
+      "label": "两段路程，一封邮件",
+      "text": "Alice 的应用通过一条加密、已登录的连接把邮件交给她的服务商。服务商在 DNS 中找到 Bob 的邮件服务器，把邮件中继过去，并把那段连接升级为 TLS。现在邮件在 Bob 的邮箱里等着，直到他用 IMAP 或 POP3 读取。",
+      "facts": [
+        [
+          "跳数",
+          "笔记本电脑 → 服务商 → Bob 的服务器"
+        ],
+        [
+          "提交",
+          "端口 465，TLS，登录"
+        ],
+        [
+          "中继",
+          "端口 25，STARTTLS"
+        ],
+        [
+          "Bob 那边的检查",
+          "SPF, DKIM, DMARC"
+        ]
+      ]
+    },
+    "packets": [
+      {
+        "stage": 0,
+        "from": "client",
+        "to": "web",
+        "layer": "TCP",
+        "protocol": "TCP",
+        "name": "52900 → 465 [SYN] Seq=0",
+        "time": "0.000s",
+        "size": "66 B",
+        "detail": "52900 → 465 [SYN] Seq=0",
+        "ports": "52900 → 465"
+      },
+      {
+        "stage": 0,
+        "from": "web",
+        "to": "client",
+        "layer": "TCP",
+        "protocol": "TCP",
+        "name": "465 → 52900 [SYN, ACK] Seq=0 Ack=1",
+        "time": "0.015s",
+        "size": "66 B",
+        "detail": "465 → 52900 [SYN, ACK] Seq=0 Ack=1",
+        "ports": "465 → 52900"
+      },
+      {
+        "stage": 0,
+        "from": "client",
+        "to": "web",
+        "layer": "TCP",
+        "protocol": "TCP",
+        "name": "52900 → 465 [ACK] Seq=1 Ack=1",
+        "time": "0.030s",
+        "size": "60 B",
+        "detail": "52900 → 465 [ACK] Seq=1 Ack=1",
+        "ports": "52900 → 465"
+      },
+      {
+        "stage": 0,
+        "from": "client",
+        "to": "web",
+        "layer": "TLS",
+        "protocol": "TLSv1.3",
+        "name": "Client Hello (SNI=smtp.example.com)",
+        "time": "0.030s",
+        "size": "571 B",
+        "detail": "Client Hello (SNI=smtp.example.com)",
+        "ports": "52900 → 465"
+      },
+      {
+        "stage": 0,
+        "from": "web",
+        "to": "client",
+        "layer": "TLS",
+        "protocol": "TLSv1.3",
+        "name": "Server Hello + 加密握手，2 个报文段",
+        "time": "0.045s",
+        "size": "2.9 KB",
+        "detail": "Server Hello + encrypted handshake, 2 segments",
+        "ports": "465 → 52900"
+      },
+      {
+        "stage": 0,
+        "from": "client",
+        "to": "web",
+        "layer": "TLS",
+        "protocol": "TLSv1.3",
+        "name": "Change Cipher Spec，Finished（已加密）",
+        "time": "0.062s",
+        "size": "118 B",
+        "detail": "Change Cipher Spec, Finished (encrypted)",
+        "ports": "52900 → 465"
+      },
+      {
+        "stage": 1,
+        "from": "web",
+        "to": "client",
+        "layer": "SMTP应答",
+        "protocol": "SMTP (TLS)",
+        "name": "220 smtp.example.com ESMTP Postfix",
+        "time": "0.077s",
+        "size": "112 B",
+        "detail": "220 smtp.example.com ESMTP",
+        "ports": "465 → 52900"
+      },
+      {
+        "stage": 1,
+        "from": "client",
+        "to": "web",
+        "layer": "SMTP命令",
+        "protocol": "SMTP (TLS)",
+        "name": "EHLO alice-laptop",
+        "time": "0.092s",
+        "size": "95 B",
+        "detail": "EHLO alice-laptop",
+        "ports": "52900 → 465"
+      },
+      {
+        "stage": 1,
+        "from": "web",
+        "to": "client",
+        "layer": "SMTP应答",
+        "protocol": "SMTP (TLS)",
+        "name": "250 支持的功能（PIPELINING、SIZE、AUTH …）",
+        "time": "0.107s",
+        "size": "208 B",
+        "detail": "250-PIPELINING\n250-AUTH PLAIN LOGIN …",
+        "ports": "465 → 52900"
+      },
+      {
+        "stage": 1,
+        "from": "client",
+        "to": "web",
+        "layer": "SMTP命令",
+        "protocol": "SMTP (TLS)",
+        "name": "AUTH PLAIN（凭据）",
+        "time": "0.122s",
+        "size": "95 B",
+        "detail": "AUTH PLAIN AGFsaWNlAHNl…\n用户名和密码，base64",
+        "ports": "52900 → 465"
+      },
+      {
+        "stage": 1,
+        "from": "web",
+        "to": "client",
+        "layer": "SMTP应答",
+        "protocol": "SMTP (TLS)",
+        "name": "235 2.7.0 Authentication successful",
+        "time": "0.137s",
+        "size": "113 B",
+        "detail": "235 2.7.0 Authentication\nsuccessful",
+        "ports": "465 → 52900"
+      },
+      {
+        "stage": 2,
+        "from": "client",
+        "to": "web",
+        "layer": "SMTP命令",
+        "protocol": "SMTP (TLS)",
+        "name": "MAIL FROM、RCPT TO、DATA（流水线）",
+        "time": "0.152s",
+        "size": "140 B",
+        "detail": "MAIL FROM:<alice@example.com>\nRCPT TO:<bob@example.org>\nDATA",
+        "ports": "52900 → 465"
+      },
+      {
+        "stage": 2,
+        "from": "web",
+        "to": "client",
+        "layer": "SMTP应答",
+        "protocol": "SMTP (TLS)",
+        "name": "250 Ok, 250 Ok, 354 End data with <CR><LF>.<CR><LF>",
+        "time": "0.167s",
+        "size": "141 B",
+        "detail": "250 2.1.0 Ok · 250 2.1.5 Ok\n354 End data with\n<CR><LF>.<CR><LF>",
+        "ports": "465 → 52900"
+      },
+      {
+        "stage": 2,
+        "from": "client",
+        "to": "web",
+        "layer": "SMTP命令",
+        "protocol": "SMTP (TLS)",
+        "name": "邮件（316 字节），然后是“.”",
+        "time": "0.182s",
+        "size": "395 B",
+        "detail": "Subject: Lunch on Friday?\n… 邮件 …\n.",
+        "ports": "52900 → 465"
+      },
+      {
+        "stage": 2,
+        "from": "web",
+        "to": "client",
+        "layer": "SMTP应答",
+        "protocol": "SMTP (TLS)",
+        "name": "250 2.0.0 Ok: queued as 4A1F2C3D9E",
+        "time": "0.200s",
+        "size": "112 B",
+        "detail": "250 2.0.0 Ok: queued\nas 4A1F2C3D9E",
+        "ports": "465 → 52900"
+      },
+      {
+        "stage": 3,
+        "from": "web",
+        "to": "dns",
+        "layer": "DNS",
+        "protocol": "DNS",
+        "name": "Standard query MX example.org",
+        "time": "0.205s",
+        "size": "82 B",
+        "detail": "MX? example.org",
+        "ports": "44210 → 53"
+      },
+      {
+        "stage": 3,
+        "from": "dns",
+        "to": "web",
+        "layer": "DNS",
+        "protocol": "DNS",
+        "name": "Standard query response MX 10 mx.example.org",
+        "time": "0.210s",
+        "size": "101 B",
+        "detail": "example.org MX 10\nmx.example.org",
+        "ports": "53 → 44210"
+      },
+      {
+        "stage": 3,
+        "from": "web",
+        "to": "dns",
+        "layer": "DNS",
+        "protocol": "DNS",
+        "name": "Standard query A mx.example.org",
+        "time": "0.215s",
+        "size": "85 B",
+        "detail": "A? mx.example.org",
+        "ports": "44210 → 53"
+      },
+      {
+        "stage": 3,
+        "from": "dns",
+        "to": "web",
+        "layer": "DNS",
+        "protocol": "DNS",
+        "name": "Standard query response A 198.51.100.25",
+        "time": "0.220s",
+        "size": "101 B",
+        "detail": "mx.example.org\nA 198.51.100.25",
+        "ports": "53 → 44210"
+      },
+      {
+        "stage": 4,
+        "from": "web",
+        "to": "mx",
+        "layer": "TCP",
+        "protocol": "TCP",
+        "name": "41522 → 25 [SYN] Seq=0",
+        "time": "0.225s",
+        "size": "74 B",
+        "detail": "41522 → 25 [SYN] Seq=0",
+        "ports": "41522 → 25"
+      },
+      {
+        "stage": 4,
+        "from": "mx",
+        "to": "web",
+        "layer": "TCP",
+        "protocol": "TCP",
+        "name": "25 → 41522 [SYN, ACK] Seq=0 Ack=1",
+        "time": "0.245s",
+        "size": "74 B",
+        "detail": "25 → 41522 [SYN, ACK] Seq=0 Ack=1",
+        "ports": "25 → 41522"
+      },
+      {
+        "stage": 4,
+        "from": "web",
+        "to": "mx",
+        "layer": "TCP",
+        "protocol": "TCP",
+        "name": "41522 → 25 [ACK] Seq=1 Ack=1",
+        "time": "0.265s",
+        "size": "66 B",
+        "detail": "41522 → 25 [ACK] Seq=1 Ack=1",
+        "ports": "41522 → 25"
+      },
+      {
+        "stage": 4,
+        "from": "mx",
+        "to": "web",
+        "layer": "SMTP应答",
+        "protocol": "SMTP",
+        "name": "220 mx.example.org ESMTP Postfix",
+        "time": "0.285s",
+        "size": "100 B",
+        "detail": "220 mx.example.org ESMTP",
+        "ports": "25 → 41522"
+      },
+      {
+        "stage": 4,
+        "from": "web",
+        "to": "mx",
+        "layer": "SMTP命令",
+        "protocol": "SMTP",
+        "name": "EHLO smtp.example.com",
+        "time": "0.305s",
+        "size": "89 B",
+        "detail": "EHLO smtp.example.com",
+        "ports": "41522 → 25"
+      },
+      {
+        "stage": 4,
+        "from": "mx",
+        "to": "web",
+        "layer": "SMTP应答",
+        "protocol": "SMTP",
+        "name": "250 支持的功能（PIPELINING、STARTTLS …）",
+        "time": "0.325s",
+        "size": "188 B",
+        "detail": "250-PIPELINING\n250-STARTTLS …",
+        "ports": "25 → 41522"
+      },
+      {
+        "stage": 4,
+        "from": "web",
+        "to": "mx",
+        "layer": "SMTP命令",
+        "protocol": "SMTP",
+        "name": "STARTTLS",
+        "time": "0.345s",
+        "size": "76 B",
+        "detail": "STARTTLS",
+        "ports": "41522 → 25"
+      },
+      {
+        "stage": 4,
+        "from": "mx",
+        "to": "web",
+        "layer": "SMTP应答",
+        "protocol": "SMTP",
+        "name": "220 2.0.0 Ready to start TLS",
+        "time": "0.365s",
+        "size": "96 B",
+        "detail": "220 2.0.0 Ready to\nstart TLS",
+        "ports": "25 → 41522"
+      },
+      {
+        "stage": 4,
+        "from": "web",
+        "to": "mx",
+        "layer": "TLS",
+        "protocol": "TLSv1.3",
+        "name": "Client Hello (SNI=mx.example.org)",
+        "time": "0.385s",
+        "size": "583 B",
+        "detail": "Client Hello (SNI=mx.example.org)",
+        "ports": "41522 → 25"
+      },
+      {
+        "stage": 4,
+        "from": "mx",
+        "to": "web",
+        "layer": "TLS",
+        "protocol": "TLSv1.3",
+        "name": "Server Hello + 加密握手，2 个报文段",
+        "time": "0.405s",
+        "size": "2.9 KB",
+        "detail": "Server Hello + encrypted handshake, 2 segments",
+        "ports": "25 → 41522"
+      },
+      {
+        "stage": 4,
+        "from": "web",
+        "to": "mx",
+        "layer": "TLS",
+        "protocol": "TLSv1.3",
+        "name": "Change Cipher Spec，Finished（已加密）",
+        "time": "0.427s",
+        "size": "130 B",
+        "detail": "Change Cipher Spec, Finished (encrypted)",
+        "ports": "41522 → 25"
+      },
+      {
+        "stage": 5,
+        "from": "web",
+        "to": "mx",
+        "layer": "SMTP命令",
+        "protocol": "SMTP (TLS)",
+        "name": "EHLO smtp.example.com",
+        "time": "0.427s",
+        "size": "111 B",
+        "detail": "EHLO smtp.example.com",
+        "ports": "41522 → 25"
+      },
+      {
+        "stage": 5,
+        "from": "mx",
+        "to": "web",
+        "layer": "SMTP应答",
+        "protocol": "SMTP (TLS)",
+        "name": "250 支持的功能（PIPELINING、SIZE …）",
+        "time": "0.447s",
+        "size": "196 B",
+        "detail": "250-PIPELINING\n250-SIZE …",
+        "ports": "25 → 41522"
+      },
+      {
+        "stage": 5,
+        "from": "web",
+        "to": "mx",
+        "layer": "SMTP命令",
+        "protocol": "SMTP (TLS)",
+        "name": "MAIL FROM (SIZE=1316), RCPT TO, DATA",
+        "time": "0.467s",
+        "size": "162 B",
+        "detail": "MAIL FROM:<alice@example.com>\nRCPT TO:<bob@example.org>\nDATA",
+        "ports": "41522 → 25"
+      },
+      {
+        "stage": 5,
+        "from": "mx",
+        "to": "web",
+        "layer": "SMTP应答",
+        "protocol": "SMTP (TLS)",
+        "name": "250 Ok, 250 Ok, 354 End data with <CR><LF>.<CR><LF>",
+        "time": "0.487s",
+        "size": "153 B",
+        "detail": "250 2.1.0 Ok · 250 2.1.5 Ok\n354 End data with\n<CR><LF>.<CR><LF>",
+        "ports": "25 → 41522"
+      },
+      {
+        "stage": 5,
+        "from": "web",
+        "to": "mx",
+        "layer": "SMTP命令",
+        "protocol": "SMTP (TLS)",
+        "name": "邮件（1,316 字节），然后是“.”",
+        "time": "0.507s",
+        "size": "1407 B",
+        "detail": "DKIM-Signature: …\n… 邮件 …\n.",
+        "ports": "41522 → 25"
+      },
+      {
+        "stage": 5,
+        "from": "mx",
+        "to": "web",
+        "layer": "SMTP应答",
+        "protocol": "SMTP (TLS)",
+        "name": "250 2.0.0 Ok: queued as 7B3E9F01A2",
+        "time": "0.538s",
+        "size": "124 B",
+        "detail": "250 2.0.0 Ok: queued\nas 7B3E9F01A2",
+        "ports": "25 → 41522"
+      }
+    ]
+  },
+  "imap": {
+    "overview": "IMAP 让邮件应用操作一个保留在服务器上的邮箱。文件夹、已读和旗标标记以及删除操作都保存在那里，所以手机、笔记本电脑和网页邮箱看到的是同一个邮箱。新邮件到达时，服务器还可以通知应用。",
+    "facts": [
+      [
+        "层",
+        "应用层（第 7 层）"
+      ],
+      [
+        "端口",
+        "993 (TLS), 143 (STARTTLS)"
+      ],
+      [
+        "传输层",
+        "TCP"
+      ],
+      [
+        "模式",
+        "邮件保留在服务器上"
+      ],
+      [
+        "同步",
+        "文件夹和旗标"
+      ],
+      [
+        "定义于",
+        "RFC 9051, RFC 3501"
+      ]
+    ],
+    "title": "保持同步的邮件",
+    "stages": [
+      {
+        "title": "安全连接",
+        "label": "端口 993，从一开始就是 TLS",
+        "text": "Bob 的应用连接到 imap.example.org 的 993 端口，TLS 在那里立即开始。服务器用一行不带标签的“* OK”问候，这一行还列出了它支持的功能，例如 IDLE。",
+        "facts": [
+          [
+            "服务器",
+            "imap.example.org:993"
+          ],
+          [
+            "安全",
+            "从一开始就是 TLS"
+          ],
+          [
+            "问候",
+            "* OK [CAPABILITY …]"
+          ]
+        ]
+      },
+      {
+        "title": "登录",
+        "label": "命令带有标签",
+        "text": "每条命令都以应用选择的标签开头，比如 a1，服务器用同一个标签结束它的回答。这样多条命令可以同时在途，每个回复都能对上号。以 * 开头的行是不带标签的数据。",
+        "facts": [
+          [
+            "命令",
+            "a1 LOGIN bob ••••"
+          ],
+          [
+            "回复",
+            "a1 OK LOGIN completed"
+          ],
+          [
+            "标签",
+            "把回复与命令对应起来"
+          ]
+        ]
+      },
+      {
+        "title": "打开收件箱",
+        "label": "SELECT 一个文件夹",
+        "text": "SELECT INBOX 打开该文件夹。服务器报告邮件数量、它支持的旗标和第一封未读邮件，然后确认文件夹已以读写方式打开。",
+        "facts": [
+          [
+            "消息",
+            "* 2 EXISTS"
+          ],
+          [
+            "第一封未读",
+            "邮件 2"
+          ],
+          [
+            "访问方式",
+            "[READ-WRITE]"
+          ]
+        ]
+      },
+      {
+        "title": "读一封邮件",
+        "label": "FETCH 与 \\Seen 旗标",
+        "text": "FETCH 2 BODY[] 下载邮件 2（三个 TCP 报文段）。这会在服务器上设置它的 \\Seen 旗标，所以在 Bob 的手机上也显示为已读，而邮件仍留在服务器上。",
+        "facts": [
+          [
+            "命令",
+            "a3 FETCH 2 BODY[]"
+          ],
+          [
+            "设置的旗标",
+            "\\Seen（在服务器上）"
+          ],
+          [
+            "发送方式",
+            "3 个 TCP 报文段"
+          ]
+        ]
+      },
+      {
+        "title": "等待新邮件",
+        "label": "IDLE：服务器主动推送",
+        "text": "IDLE 告诉服务器“有变化就通知我”。大约 42 秒后，Alice 的邮件到达，服务器立刻推送“* 3 EXISTS”。应用用 DONE 结束 IDLE，然后就可以取回新邮件。",
+        "facts": [
+          [
+            "命令",
+            "a4 IDLE"
+          ],
+          [
+            "服务器说",
+            "* 3 EXISTS（新邮件）"
+          ],
+          [
+            "结束方式",
+            "DONE"
+          ]
+        ]
+      }
+    ],
+    "outro": {
+      "title": "邮箱已同步",
+      "label": "读一次，处处已读",
+      "text": "Bob 的应用打开收件箱并读了一封邮件，这会在服务器上把它标为 \\Seen，他所有的设备都会同步；然后应用用 IDLE 等待，直到服务器宣布有新邮件。什么都没有删除：服务器仍保存着一切。",
+      "facts": [
+        [
+          "消息",
+          "2 封，后来 3 封（新邮件）"
+        ],
+        [
+          "已读标记",
+          "\\Seen，保存在服务器上"
+        ],
+        [
+          "新邮件",
+          "在 IDLE 期间推送"
+        ],
+        [
+          "端口",
+          "993，从一开始就是 TLS"
+        ]
+      ]
+    },
+    "packets": [
+      {
+        "stage": 0,
+        "from": "client",
+        "to": "web",
+        "layer": "TCP",
+        "protocol": "TCP",
+        "name": "53140 → 993 [SYN] Seq=0",
+        "time": "0.000s",
+        "size": "66 B",
+        "detail": "53140 → 993 [SYN] Seq=0",
+        "ports": "53140 → 993"
+      },
+      {
+        "stage": 0,
+        "from": "web",
+        "to": "client",
+        "layer": "TCP",
+        "protocol": "TCP",
+        "name": "993 → 53140 [SYN, ACK] Seq=0 Ack=1",
+        "time": "0.015s",
+        "size": "66 B",
+        "detail": "993 → 53140 [SYN, ACK] Seq=0 Ack=1",
+        "ports": "993 → 53140"
+      },
+      {
+        "stage": 0,
+        "from": "client",
+        "to": "web",
+        "layer": "TCP",
+        "protocol": "TCP",
+        "name": "53140 → 993 [ACK] Seq=1 Ack=1",
+        "time": "0.030s",
+        "size": "60 B",
+        "detail": "53140 → 993 [ACK] Seq=1 Ack=1",
+        "ports": "53140 → 993"
+      },
+      {
+        "stage": 0,
+        "from": "client",
+        "to": "web",
+        "layer": "TLS",
+        "protocol": "TLSv1.3",
+        "name": "Client Hello (SNI=imap.example.org)",
+        "time": "0.030s",
+        "size": "571 B",
+        "detail": "Client Hello (SNI=imap.example.org)",
+        "ports": "53140 → 993"
+      },
+      {
+        "stage": 0,
+        "from": "web",
+        "to": "client",
+        "layer": "TLS",
+        "protocol": "TLSv1.3",
+        "name": "Server Hello + 加密握手，2 个报文段",
+        "time": "0.045s",
+        "size": "2.9 KB",
+        "detail": "Server Hello + encrypted handshake, 2 segments",
+        "ports": "993 → 53140"
+      },
+      {
+        "stage": 0,
+        "from": "client",
+        "to": "web",
+        "layer": "TLS",
+        "protocol": "TLSv1.3",
+        "name": "Change Cipher Spec，Finished（已加密）",
+        "time": "0.062s",
+        "size": "118 B",
+        "detail": "Change Cipher Spec, Finished (encrypted)",
+        "ports": "53140 → 993"
+      },
+      {
+        "stage": 0,
+        "from": "web",
+        "to": "client",
+        "layer": "IMAP响应",
+        "protocol": "IMAP (TLS)",
+        "name": "* OK [CAPABILITY …] Service ready",
+        "time": "0.077s",
+        "size": "144 B",
+        "detail": "* OK [CAPABILITY IMAP4rev1\nIDLE …] Service ready",
+        "ports": "993 → 53140"
+      },
+      {
+        "stage": 1,
+        "from": "client",
+        "to": "web",
+        "layer": "IMAP命令",
+        "protocol": "IMAP (TLS)",
+        "name": "a1 LOGIN（用户名和密码）",
+        "time": "0.092s",
+        "size": "97 B",
+        "detail": "a1 LOGIN bob ••••••",
+        "ports": "53140 → 993"
+      },
+      {
+        "stage": 1,
+        "from": "web",
+        "to": "client",
+        "layer": "IMAP响应",
+        "protocol": "IMAP (TLS)",
+        "name": "a1 OK LOGIN completed",
+        "time": "0.107s",
+        "size": "99 B",
+        "detail": "a1 OK LOGIN completed",
+        "ports": "993 → 53140"
+      },
+      {
+        "stage": 2,
+        "from": "client",
+        "to": "web",
+        "layer": "IMAP命令",
+        "protocol": "IMAP (TLS)",
+        "name": "a2 SELECT INBOX",
+        "time": "0.122s",
+        "size": "93 B",
+        "detail": "a2 SELECT INBOX",
+        "ports": "53140 → 993"
+      },
+      {
+        "stage": 2,
+        "from": "web",
+        "to": "client",
+        "layer": "IMAP响应",
+        "protocol": "IMAP (TLS)",
+        "name": "* 2 EXISTS … a2 OK [READ-WRITE] SELECT completed",
+        "time": "0.137s",
+        "size": "396 B",
+        "detail": "* 2 EXISTS\n* OK [UNSEEN 2]\na2 OK [READ-WRITE]",
+        "ports": "993 → 53140"
+      },
+      {
+        "stage": 3,
+        "from": "client",
+        "to": "web",
+        "layer": "IMAP命令",
+        "protocol": "IMAP (TLS)",
+        "name": "a3 FETCH 2 BODY[]",
+        "time": "0.152s",
+        "size": "95 B",
+        "detail": "a3 FETCH 2 BODY[]",
+        "ports": "53140 → 993"
+      },
+      {
+        "stage": 3,
+        "from": "web",
+        "to": "client",
+        "layer": "IMAP响应",
+        "protocol": "IMAP (TLS)",
+        "name": "* 2 FETCH (FLAGS (\\Seen) BODY[] …)，3 个报文段",
+        "time": "0.167s",
+        "size": "3.4 KB",
+        "detail": "* 2 FETCH (FLAGS (\\Seen)\nBODY[] {3216} …)\na3 OK FETCH completed",
+        "ports": "993 → 53140"
+      },
+      {
+        "stage": 4,
+        "from": "client",
+        "to": "web",
+        "layer": "IMAP命令",
+        "protocol": "IMAP (TLS)",
+        "name": "a4 IDLE",
+        "time": "0.182s",
+        "size": "85 B",
+        "detail": "a4 IDLE",
+        "ports": "53140 → 993"
+      },
+      {
+        "stage": 4,
+        "from": "web",
+        "to": "client",
+        "layer": "IMAP响应",
+        "protocol": "IMAP (TLS)",
+        "name": "+ idling",
+        "time": "0.197s",
+        "size": "86 B",
+        "detail": "+ idling",
+        "ports": "993 → 53140"
+      },
+      {
+        "stage": 4,
+        "from": "web",
+        "to": "client",
+        "layer": "IMAP响应",
+        "protocol": "IMAP (TLS)",
+        "name": "* 3 EXISTS, * 1 RECENT",
+        "time": "42.515s",
+        "size": "100 B",
+        "detail": "* 3 EXISTS\n* 1 RECENT",
+        "ports": "993 → 53140"
+      },
+      {
+        "stage": 4,
+        "from": "client",
+        "to": "web",
+        "layer": "IMAP命令",
+        "protocol": "IMAP (TLS)",
+        "name": "DONE",
+        "time": "42.530s",
+        "size": "82 B",
+        "detail": "DONE",
+        "ports": "53140 → 993"
+      },
+      {
+        "stage": 4,
+        "from": "web",
+        "to": "client",
+        "layer": "IMAP响应",
+        "protocol": "IMAP (TLS)",
+        "name": "a4 OK IDLE terminated",
+        "time": "42.545s",
+        "size": "99 B",
+        "detail": "a4 OK IDLE terminated",
+        "ports": "993 → 53140"
+      }
+    ]
+  }
+}

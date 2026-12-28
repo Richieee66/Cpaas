@@ -1,6 +1,10 @@
-import { PlatformCheck } from './components/PlatformCheck'
-import { cameraEase, lane, PacketMotion } from './components/PacketMotion'
-import { useId } from 'react'
+import { sceneMotion, type Transition } from '../engine/sceneTimeline'
+import { Inbox, MailServer } from './MailDevices'
+import { PlatformCheck } from './PlatformCheck'
+import { networkFrame, width, height } from '../engine/camera'
+import { route } from '../engine/routes'
+import { PacketMotion } from './PacketMotion'
+import { useId, useState, useLayoutEffect, useRef } from 'react'
 import { BriefcaseBusiness, Phone } from 'lucide-react'
 
 function WhatsAppBadge({business=false}: {business?:boolean}) {
@@ -10,9 +14,10 @@ function WhatsAppBadge({business=false}: {business?:boolean}) {
     <SymbolIcon x="-8" y="-9" size={17} color="white" fill={business?'none':'white'}/>
   </g>
 }
-import { mix, ramp, smooth, timeline, type Actor, type Scene, type SceneEvent } from './animation'
+import { mix, ramp, smooth, timeline } from '../engine/animation'
+import type { Actor, Scene, SceneEvent } from '../engine/types'
 
-const devices = { application: 'client', platform: 'web', gateway: 'dns', database: 'dns', network: 'router', mobile: null, user: null, queue: null, review: null }
+const devices = { application: 'client', platform: 'web', gateway: 'dns', database: 'dns', network: 'router', mobile: null, user: null, queue: null, review: null, inbox: null }
 
 function MessageQueue({amount}: {amount:number}) {
   return <g stroke="var(--device-ink)" strokeWidth="1.5" strokeLinejoin="round" fill="var(--surface)">
@@ -30,23 +35,7 @@ function MessageQueue({amount}: {amount:number}) {
     })}
   </g>
 }
-const width = 780
-const height = 520
-
-function route(from: Actor, to: Actor,offset=0) {
-  const {start,end}=lane(from,to,58,offset)
-  return { start, end, path: `M ${start.x} ${start.y} L ${end.x} ${end.y}` }
-}
-
-function camera(actors: readonly Actor[], event?: SceneEvent) {
-  if (!event || event.delivery) return { x: width / 2, y: height / 2, zoom: 1 }
-  const [a, b] = [actors[event.from], actors[event.to]]
-  if (event.layer === '平台处理') return { x: a.x + 80, y: a.y - 4, zoom: 1.15 }
-  const zoom = Math.min(1.33, width / (Math.abs(b.x - a.x) + 290), height / (Math.abs(b.y - a.y) + 220))
-  return { x: mix(a.x, b.x, .5), y: mix(a.y, b.y, .5), zoom }
-}
-
-export function Topology({ scene, cursor, progress }: { scene: Scene, cursor: number, progress: number }) {
+export function Topology({ scene, cursor, progress, transition }: { transition?:Transition, scene: Scene, cursor: number, progress: number }) {
   const uid = useId()
   const { actors, events, regions } = scene
   const current = events[cursor]
@@ -54,14 +43,49 @@ export function Topology({ scene, cursor, progress }: { scene: Scene, cursor: nu
   const internal = current?.layer === '平台处理'
   const processor = actors[internal ? current.from : prior?.from ?? 0]
   const exiting = !internal && prior?.layer === '平台处理'
-  const previous = camera(actors, events[cursor - 1])
-  const next = camera(actors, current)
-  const focus = cameraEase(ramp(progress, timeline.focus))
-  const zoom = mix(previous.zoom, next.zoom, focus)
-  const centerX = mix(previous.x, next.x, focus)
-  const centerY = mix(previous.y, next.y, focus)
-  const overview = !current
-  const revealed = new Set(events.slice(0, cursor).flatMap(event => [event.from, event.to]))
+  const canvas=useRef<SVGSVGElement>(null)
+  const motion=sceneMotion(transition)
+  const regionMembers=regions?.map(r=>actors.flatMap((a,i)=>
+    a.x>=r.x && a.x<=r.x+r.width && a.y>=r.y && a.y<=r.y+r.height && a.kind!=="review" ? [i] : []))
+  const [frames,setFrames]=useState<number[][]>([])
+  useLayoutEffect(()=>{
+    const svg=canvas.current!
+    const fit=()=>{
+      const viewport=svg.getBoundingClientRect()
+      const boxes=actors.map((actor,i)=>{
+        const b=svg.querySelector<SVGGElement>('[data-device="'+i+'"]')?.getBBox()
+        return new DOMRect(actor.x+(b?.x??-59),actor.y+(b?.y??-25),b?.width||118,b?.height||50)
+      })
+      function frame(indices?:number[]){
+        const rects=indices ? indices.map(i=>boxes[i]) : boxes.slice()
+        if(events.some(e=>e.layer==='平台处理' && (!indices || indices.includes(e.from))))
+          rects.push(new DOMRect(95,64,590,131))
+        regions?.forEach((r,i)=>{
+          if(!indices || regionMembers?.[i].some(id=>indices.includes(id)))
+            rects.push(new DOMRect(r.x,r.y,r.width,r.height))
+        })
+        const left=Math.min(...rects.map(b=>b.left)), top=Math.min(...rects.map(b=>b.top))
+        const right=Math.max(...rects.map(b=>b.right)), bottom=Math.max(...rects.map(b=>b.bottom))
+        return networkFrame(new DOMRect(left,top,right-left,bottom-top),viewport).split(' ').map(Number)
+      }
+      setFrames([frame(motion.from),frame(motion.to)])
+    }
+    fit()
+    const observer=new ResizeObserver(fit)
+    observer.observe(svg)
+    let disposed=false
+    document.fonts.ready.then(()=>{if(!disposed) fit()})
+    return ()=>{disposed=true;observer.disconnect()}
+  },[scene,motion.from,motion.to])
+  const view=frames[0]?.map((n,i)=>mix(n,frames[1][i],motion.zoom)).join(" ")
+  const focus=smooth(ramp(progress,timeline.focus))
+  const received=events.findIndex(event=>event.inbox)
+  const arrival=received<0 || cursor<received?0:cursor>received?1:smooth(ramp(progress,[timeline.arrival[0],.97]))
+  // Enhanced renderer et/An, evaluated on the course clock so seek and pause are deterministic.
+  const elapsedAfterArrival=Math.max(0,progress-timeline.travel[1])*(current?.durationMs??1900)
+  const motionEnd=progress===1
+  const pulse=motionEnd?1:Math.min(1,elapsedAfterArrival/700)
+  const lift=motionEnd?0:5*Math.sin(Math.PI*Math.min(1,elapsedAfterArrival/340))
   const review = current && [actors[current.from], actors[current.to]].find(actor => actor.kind === 'review')
   const receipt = events.slice(0, Math.max(0,cursor + (progress >= timeline.travel[1] ? 1 : 0))).reverse().find(event => event.receipt)
   const links = new Map(events.filter(event => event.from!==event.to && !event.temporaryLink && actors[event.from].kind !== 'review' && actors[event.to].kind !== 'review').map(event => [
@@ -72,13 +96,10 @@ export function Topology({ scene, cursor, progress }: { scene: Scene, cursor: nu
   const parcel = delivery && route(actors[delivery.from], actors[delivery.to])
   const fraction = delivery ? mix(delivery.start, delivery.end,
     delivery.arrival ? ramp(progress, [0, timeline.arrival[0]]) : progress) : 0
-  const activeRoute = current && !internal && !delivery?.arrival && linkFor(current)
-  const project = (p:{x:number;y:number}) => ({x:390+(p.x-centerX)*zoom,y:260+(p.y-centerY)*zoom})
-  const handoff = smooth(ramp(progress,[0,.24]))
-  const reveal = smooth(ramp(progress, timeline.reveal))
+  const activeRoute = current && !motion.moving && !internal && !delivery?.arrival && linkFor(current)
 
 
-  return <svg className="network-scene" viewBox={`0 0 ${width} ${height}`} role="img" aria-label="协议交互演示">
+  return <svg ref={canvas} className="network-scene" viewBox={view || "0 0 780 520"} role="img" aria-label="协议交互演示">
     <defs>
       <marker id={uid+"-idle"} markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="var(--line)"/></marker>
       <pattern id={`${uid}-grid`} width="62.354" height="36" patternUnits="userSpaceOnUse"><path d="M0 0 62.354 36 M62.354 0 0 36" className="scene-grid"/></pattern>
@@ -87,18 +108,21 @@ export function Topology({ scene, cursor, progress }: { scene: Scene, cursor: nu
     </defs>
     <rect width={width} height={height} fill={`url(#${uid}-grid)`}/>
     <rect width={width} height={height} fill={`url(#${uid}-fade)`}/>
-    <g transform={`translate(${width / 2} ${height / 2}) scale(${zoom}) translate(${-centerX} ${-centerY})`}>
-      {regions?.map(region => {
-        const participants = actors.map((actor, index) => ({actor, index})).filter(({ actor }) => actor.x >= region.x && actor.x <= region.x + region.width && actor.y >= region.y && actor.y <= region.y + region.height)
-        const seen = participants.some(({ index }) => revealed.has(index))
-        const entering = participants.some(({ index }) => index === current?.from || index === current?.to)
-        return <g key={region.label} opacity={overview || seen ? 1 : entering ? reveal : 0}>
-          <rect className="network-zone" {...{ x: region.x, y: region.y, width: region.width, height: region.height }} rx="17"/>
-          <text className="zone-title" x={region.x + region.width / 2} y={region.y + 15}>{region.label}</text>
-        </g>
+    <g>
+      <g>
+      {regions?.map((region,i)=><g key={region.label} opacity={Math.max(0,...(regionMembers?.[i]??[]).map(id=>motion.node(id).opacity))}>
+        <rect className="network-zone" x={region.x} y={region.y} width={region.width} height={region.height} rx="17"/>
+        <text className="zone-title" x={region.x + region.width / 2} y={region.y + 15}>{region.label}</text>
+      </g>)}
+      {[...links].map(([key,event])=>{
+        const t=motion.lane(event.from,event.to)
+        if(t<=0) return null
+        const {start,end}=linkFor(event)
+        return <path key={key} d={`M ${start.x} ${start.y} L ${mix(start.x,end.x,t)} ${mix(start.y,end.y,t)}`}
+          markerEnd={"url(#"+uid+"-idle)"} className="network-link"/>
       })}
-      {!review && [...links].map(([key, event]) => <path key={key} d={linkFor(event).path} markerEnd={"url(#"+uid+"-idle)"} className="network-link"/>)}
-      {current && activeRoute && <path opacity={smooth(ramp(progress,[.04,.24]))} style={{color: review ? "#e57814" : undefined}} d={activeRoute.path} markerEnd={`url(#${uid}-arrow-${current.layer})`} className={`network-link lit layer-${current.layer} ${current.lost ? 'lost' : ''}`}/>}
+      {current && activeRoute && <path opacity={1-ramp(progress,[.86,.89])} style={{color: review ? "#e57814" : undefined}} d={activeRoute.path} markerEnd={`url(#${uid}-arrow-${current.layer})`} className={`network-link lit layer-${current.layer} ${current.lost ? 'lost' : ''}`}/>}
+      {activeRoute && !current.lost && pulse>0 && pulse<1 && <circle className={`layer-${current.layer}`} cx={actors[current.to].x} cy={actors[current.to].y} r={14+pulse*46} fill="none" stroke="currentColor" strokeWidth="2" opacity={.6*(1-pulse)}/>}
       {actors.map((actor, index) => {
         if (actor.kind === 'review') {
           return actor === review && <g key={actor.id} transform={`translate(${actor.x} ${actor.y})`} opacity={prior?.from === index || prior?.to === index ? 1 : focus}>
@@ -108,22 +132,14 @@ export function Topology({ scene, cursor, progress }: { scene: Scene, cursor: nu
           </g>
         }
         if (review && actor.x === review.x && actor.y === review.y) return null
+        const {opacity,y,ring}=motion.node(index)
         const device = devices[actor.kind]
-        const source = current?.from === index
-        const target = current?.to === index
-        const onPath = delivery?.from === index || delivery?.to === index
-        const entered = onPath || overview || revealed.has(index)
-        const visibility = entered ? 1 : source ? smooth(ramp(progress, [0, .19])) : target ? reveal : 0
-        const lift = (1 - visibility) * 9
-        const emphasis = onPath || source || target
-        const priorActive = prior && (prior.from===index || prior.to===index || prior.delivery?.from===index || prior.delivery?.to===index)
-        const startOpacity = !prior ? 1 : priorActive ? 1 : entered ? .44 : .14
-        const intensity = mix(startOpacity,Math.max(.14, visibility*(emphasis?1:.44)), handoff)
-        return <g key={actor.id} transform={`translate(${actor.x} ${actor.y + lift*handoff})`} opacity={current ? intensity : 1} className={`network-node ${emphasis ? 'focused' : ''}`}>
+        return <g key={actor.id} transform={`translate(${actor.x} ${actor.y+y-(activeRoute && !current.lost && current.to===index ? lift : 0)})`} className="network-node" opacity={opacity}>
+          {ring>0 && ring<1 && <circle r={14+ring*46} fill="none" stroke="var(--device-ink)" strokeWidth="2" opacity={.6*(1-ring)}/>}
           <title>{[actor.name, actor.id, actor.description].join(' · ')}</title>
-          <g className="network-device">
-            {actor.kind === 'queue' ? (
-              <MessageQueue amount={overview || current?.name==='拉取请求' ? 1 :
+          <g className="network-device" data-device={index}>
+            {actor.kind === 'inbox' ? <Inbox arrival={arrival}/> : actor.mailRole ? <MailServer outgoing={actor.mailRole==='outgoing'}/> : actor.kind === 'queue' ? (
+              <MessageQueue amount={!current || current?.name==='拉取请求' ? 1 :
                 current?.name==='优先级入队' ? smooth(ramp(progress,[.62,.86])) :
                 current?.name==='取出通知' ? 1-smooth(ramp(progress,[.31,.48])) : 0}/>
             ) : actor.kind === 'user' ? (
@@ -162,7 +178,7 @@ export function Topology({ scene, cursor, progress }: { scene: Scene, cursor: nu
                 {receipt.receipt!=='sent' && <path d="M9 2l3 3 10-11"/>}
               </g>
             </g>}
-            <text y="68">{actor.name}</text><text className="network-id" y="86">{actor.id}</text>
+            <text y={actor.labelAbove?-74:68}>{actor.name}</text><text className="network-id" y={actor.labelAbove?-56:86}>{actor.id}</text>
           </g>
         </g>
       })}
@@ -173,13 +189,20 @@ export function Topology({ scene, cursor, progress }: { scene: Scene, cursor: nu
         <text x="37" y="25" fill="#075c49" fontWeight="700" fontSize="14">{current.chat.sender}</text>
         <text x="12" y="51" fill="#103c35" fontSize="13">{current.chat.body}</text>
       </g>}
+
+      </g>
+      {current?.inbox && <g transform={`translate(${actors[current.to].x-305} ${actors[current.to].y-28})`} opacity={arrival}>
+        <rect width="240" height="60" rx="6" stroke="var(--blue)" fill="var(--surface)"/>
+        <text x="12" y="23" fontSize="14" fontWeight="700" fill="var(--blue)">{current.inbox.sender}</text>
+        <text x="12" y="44" fontSize="13" fill="var(--text)">{current.inbox.subject}</text>
+      </g>}
       {current?.notification &&
         <g transform={`translate(${actors[current.from].x-111} ${actors[current.from].y+103})`} opacity={smooth(ramp(progress,[0,.2]))*(1-ramp(progress,[.86,1]))}>
           <rect width="222" height="61" rx="10" fill="var(--surface)" stroke="var(--blue)"/>
           <text x="13" y="23" fontSize="15" fontWeight="700" fill="var(--blue)">{current.notification.sender}</text>
           <text x="13" y="45" fontSize="13" fill="var(--text)">{current.notification.body}</text>
         </g>}
-      {parcel && <g className="parallel-delivery" color="var(--green)">
+      {parcel && !motion.moving && <g className="parallel-delivery" color="var(--green)">
         <path d={parcel.path} className="network-link lit"/>
         <path d={parcel.path} pathLength="1" stroke="currentColor" strokeWidth="3" strokeDasharray={`${fraction} 1`}/>
         <g transform={`translate(${mix(parcel.start.x, parcel.end.x, fraction)} ${mix(parcel.start.y, parcel.end.y, fraction)})`}>
@@ -194,11 +217,11 @@ export function Topology({ scene, cursor, progress }: { scene: Scene, cursor: nu
       </g>}
     </g>
     {current && activeRoute && <PacketMotion event={current} progress={progress}
-      path={[{start:project(activeRoute.start),end:project(activeRoute.end)}]}/>}
+      path={[activeRoute]}/>}
 
-    {(internal || exiting) && <PlatformCheck step={internal ? current.name : prior.name}
+    {!motion.moving && (internal || exiting) && <PlatformCheck step={internal ? current.name : prior.name}
       progress={internal ? progress : 1} previous={prior?.layer === '平台处理' ? prior.name : undefined}
       focus={focus} exiting={exiting}
-      x={390 + (processor.x-centerX)*zoom} y={260 + (processor.y-centerY-56)*zoom}/>}
+      x={processor.x} y={processor.y-56}/>}
   </svg>
 }

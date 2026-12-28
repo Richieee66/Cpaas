@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { X } from 'lucide-react'
-import type { Actor } from '../animation'
-import type { Interaction } from '../smpp'
+import type { Actor } from '../engine/types'
+import type { Interaction } from '../engine/types'
 
 interface Props {
   actors: readonly Actor[]
@@ -21,7 +21,7 @@ export function PacketInspector({ actors, events, index, limit, onChange }: Prop
 
   return <dialog ref={modal} onClose={() => onChange(null)} aria-labelledby="inspect-title">
     {packet && <>
-      <div className="dialog-header"><div><span className="tag">{packet.layer} · {actors[packet.from].id} → {actors[packet.to].id}</span><h2 id="inspect-title">{packet.name}</h2></div><button className="icon-button" onClick={() => onChange(null)} aria-label="关闭详情"><X size={20}/></button></div>
+      <div className="dialog-header"><div><span className="tag">{packet.protocol ?? packet.layer} · {actors[packet.from].id} → {actors[packet.to].id}</span><h2 id="inspect-title">{packet.name}</h2></div><button className="icon-button" onClick={() => onChange(null)} aria-label="关闭详情"><X size={20}/></button></div>
       <p>{packet.summary}</p>
       {packet.json && <details><summary>查看 JSON 报文（节选）</summary><pre className="payload-json">{packet.json}</pre></details>}
       {packet.fields && packet.fields.length > 0 && <dl className="packet-fields">

@@ -1,5 +1,4 @@
-﻿import type { Actor, SceneEvent } from './animation'
-import type { Interaction, Stage } from './smpp'
+﻿import type { Actor, SceneEvent, Interaction, Stage } from '../../engine/types'
 
 export const spec = 'https://www.renrendoc.com/paper/95843027.html'
 export const lesson = {
@@ -31,10 +30,10 @@ let packetSequence = 1000
 function packet(stage: number, command: string, from: number, request: boolean, title: string, summary: string, fields: Fields = []): Interaction {
   const n = packetSequence++
   const name = `SGIP_${command}${request ? '' : '_RESP'}`
-  return { stage, layer: 'SGIP', from, to: from === 2 ? 1 : 2, name, title, summary, status: title, packetKind: request ? 'message' : 'response', durationMs: 2100, annotation: { label: title, detail: name }, fields: [['SequenceNumber', seq(n), '教学展示 12 字节序列号的节点号、时间戳和流水号组成；响应回显对应命令序列号'], ...fields] }
+  return { stage, layer: 'SGIP', from, to: from === 2 ? 1 : 2, name, title, summary, status: title, packetKind: request ? 'message' : 'response', durationMs: 2100, fields: [['SequenceNumber', seq(n), '教学展示 12 字节序列号的节点号、时间戳和流水号组成；响应回显对应命令序列号'], ...fields] }
 }
 function event(stage: number, layer: string, from: number, to: number, name: string, title: string, summary: string, packetKind: SceneEvent['packetKind'] = 'message', fields: Fields = []): Interaction {
-  return { stage, layer, from, to, name, title, summary, status: title, packetKind, durationMs: 1900, annotation: { label: title, detail: name }, fields }
+  return { stage, layer, from, to, name, title, summary, status: title, packetKind, durationMs: 1900, fields }
 }
 export const events: Interaction[] = [
   event(0, 'TCP', 1, 2, 'SYN', '建立 TCP 连接', '平台连接短信网关。'),

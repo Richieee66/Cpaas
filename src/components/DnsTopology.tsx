@@ -1,7 +1,9 @@
-import { PacketMotion, cameraEase, lane } from "./PacketMotion"
+import { PacketMotion } from "./PacketMotion"
 import { Globe } from 'lucide-react'
-import { mix, ramp, smooth } from '../animation'
-import { actors, events } from '../dns'
+import { mix, ramp, smooth } from '../engine/animation'
+import { actors, events, host } from '../lessons/protocols/dns'
+import { cameraEase, projector } from '../engine/camera'
+import { lane } from '../engine/routes'
 
 const router = {x:278,y:230}
 const internet = {x:496,y:315}
@@ -22,12 +24,15 @@ export function DnsTopology({cursor,progress}:{cursor:number;progress:number}) {
   const [cx,cy,zoom]=view(cursor).map((v,i)=>mix(
     mix(view(cursor-1)[i],v,cameraEase(ramp(progress,[0,.24]))),
     [client.x,client.y-18,1.94][i],focus))
-  const project=({x,y}:typeof internet)=>({x:390+(x-cx)*zoom,y:260+(y-cy)*zoom})
-  const clock=opening && progress<.78 ? .78*ramp(progress,[.4,.78]) : progress
+  const project=projector(cx,cy,zoom)
+  const clock=(opening || cursor===1) && progress<.78 ? .78*ramp(progress,[opening ? .4 : .22,.78]) : progress
   const reveal=smooth(ramp(clock,[.04,.28]))
   const seen=cursor<0 ? 3 : Math.min(3,event.stage)
   const fresh=cursor>=0 && event.stage!==events[cursor-1]?.stage
-  const domain=event?.annotation?.detail??''
+  const domain=host
+  const cache=project(resolver)
+  const miss=cursor===1 && progress<.26
+  const cached=cursor===events.length-1 && progress>=.89
   return <svg className="network-scene" viewBox="0 0 780 520" role="img" aria-label="DNS 递归解析与逐级查询">
     <defs>
       <pattern id="dns-grid" width="62.354" height="36" patternUnits="userSpaceOnUse"><path d="M0 0 62.354 36 M62.354 0 0 36" className="scene-grid"/></pattern>
@@ -66,6 +71,10 @@ export function DnsTopology({cursor,progress}:{cursor:number;progress:number}) {
       <rect x="-131" y="-22" width="262" height="44" rx="6" fill="var(--surface)" stroke="var(--blue)" strokeWidth="2"/>
       <Globe x="-116" y="-10" size="20" color="var(--blue)"/>
       <text x="-83" y="6" fontSize="18" fill="var(--text)">{domain.slice(0,Math.ceil(domain.length*ramp(progress,[.14,.29])))}│</text>
+    </g>}
+    {(miss || cached) && <g transform={`translate(${cache.x+53} ${cache.y-34})`} className={miss?"layer-引荐":"layer-回答"}>
+      <rect y="-14" width={miss?93:160} height="28" rx="4" stroke="currentColor" fill="var(--surface)"/>
+      <text x="9" y="5" fontSize="13" fill="var(--text)">{miss?"不在缓存中":"已缓存 · TTL 3600 秒"}</text>
     </g>}
     {event && <PacketMotion event={event} progress={clock} path={legs.map(({start,end})=>({start:project(start),end:project(end)}))}/>}
   </svg>

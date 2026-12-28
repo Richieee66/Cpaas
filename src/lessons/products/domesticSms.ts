@@ -1,5 +1,4 @@
-﻿import type { Actor } from './animation'
-import type { Interaction, Stage } from './smpp'
+﻿import type { Actor, Interaction, Stage } from '../../engine/types'
 
 export const spec = 'https://doc.chuanglan.com/document/5DVKQ8ZI5JHOD0BI'
 export const lesson = {
@@ -34,7 +33,7 @@ type Fields = NonNullable<Interaction['fields']>
 const processing = { '实名与签名报备': 2600, '引流模板报备': 2600, '余额检查': 3500, '优先级入队': 3400, '拉取请求': 2300, '取出通知': 3000, 'API 鉴权': 2600, '参数校验': 4800, '内容风控': 4400, '路由决策': 5900 }
 type Check = keyof typeof processing
 function event(stage: number, layer: string, from: number, to: number, name: string, title: string, summary: string, fields: Fields = [], response = false): Interaction {
-  return { stage, layer, from, to, name, title, summary, status: title, packetKind: response ? 'response' : 'message', durationMs: processing[name as Check] ?? 1900, annotation: { label: title, detail: name }, fields }
+  return { stage, layer, from, to, name, title, summary, status: title, packetKind: response ? 'response' : 'message', durationMs: processing[name as Check] ?? 1900, fields }
 }
 export const events: Interaction[] = [
   event(0, '配置', 0, 1, '企业认证申请', '提交企业认证', '企业提交主体认证资料，申请开通短信服务。'),
@@ -58,10 +57,10 @@ export const events: Interaction[] = [
   event(3, '平台内部', 3, 2, '拉取请求', '网关拉取短信', 'CPaaS 网关有可用发送额度，主动向队列请求待发短信。'),
   event(3, '平台内部', 2, 3, '取出通知', '网关取到短信', '队列按优先级交付这条通知，CPaaS 网关开始选路。', [['message_id','MSG-20261223-01','同一条取件通知']], true),
   event(4, '平台处理', 3, 3, '路由决策', '匹配发送通道', '根据目标号码和可用线路选择承载通道。', [['目标网络', '中国移动', '示例路由结果'], ['通道', '移动短信通道 A', '虚构通道名称']]),
-  event(4, 'CMPP', 3, 4, 'CMPP_SUBMIT', '通道 A · 子端口 9527', '平台通过所选运营商接入协议提交短信和送达报告请求。', [['Src_Id','106XXXX9527','主接入号 + 子端口 9527'], ['report', 'true', '请求状态报告']]),
+  event(4, 'CMPP', 3, 4, 'CMPP_SUBMIT', '通过通道 A 提交短信', '平台通过所选运营商接入协议提交短信和送达报告请求。', [['Src_Id','106XXXX9527','主接入号 + 子端口 9527'], ['report', 'true', '请求状态报告']]),
   event(4, 'CMPP', 4, 3, 'CMPP_SUBMIT_RESP', '移动网关已受理', '网关返回受理结果和消息编号；此时还未确认终端送达。', [['result', '0', '受理成功'], ['gateway_msg_id', 'GW-70001', '虚构网关编号']], true),
   event(5, '运营商网络', 4, 5, '转交短信中心', '进入运营商网络', '接入网关把短信交给短信中心处理。'),
-  event(5, '运营商网络', 5, 6, '查询用户位置', '定位服务用户', '短信中心查询用户当前归属网络及可达状态。'),
+  event(5, '运营商网络', 5, 6, '查询用户位置', '查询用户所在网络', '短信中心查询用户当前归属网络及可达状态。'),
   event(5, '运营商网络', 6, 7, '下发短信', '投递到用户手机', '核心网经基站向目标手机下发短信。'),
   event(5, '投递', 7, 6, '终端接收', '手机收到短信', '手机收到来自 106XXXX9527 的取件通知。', [['正文','【示例品牌】您的取件码为 8526。查询 t.example/p','示例通知']], true),
   event(5, '投递', 6, 5, '终端确认', '返回接收结果', '核心网向短信中心返回终端接收结果。', [], true),
