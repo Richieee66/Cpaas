@@ -33,7 +33,9 @@ export function usePlayback(events: readonly Interaction[], native=false, staged
   const current = events[cursor]
   const action=plan[cursor]
   const travel=(current?.durationMs ?? 1900)/baseRate
-  const duration=travel+(action?.lead ?? 0)
+  const noteStart=travel+(action?.lead ?? 0)
+  const after=current?.afterNotes
+  const duration=noteStart+(after ? after.labels.length*after.intervalMs : 0)
   const complete = cursor === last && progress === 1
 
 
@@ -120,6 +122,7 @@ export function usePlayback(events: readonly Interaction[], native=false, staged
   }
 
   const ms=progress*duration
-  const packet=action && progress<1 ? Math.max(0,(ms-action.lead)/travel) : progress
-  return { transition:action && {...action,ms}, cursor, playing, speed, progress:packet, complete, playStage, seek, toggle, changeSpeed, host, pause: () => {player.current?.pause();setPlaying(false)} }
+  // Keep the row active until the final note finishes, including across pause/resume.
+  const packet=action && progress<1 ? Math.min(after ? 1-Number.EPSILON : 1,Math.max(0,(ms-action.lead)/travel)) : progress
+  return { transition:action && {...action,ms,noteMs:ms-noteStart}, cursor, playing, speed, progress:packet, complete, playStage, seek, toggle, changeSpeed, host, pause: () => {player.current?.pause();setPlaying(false)} }
 }

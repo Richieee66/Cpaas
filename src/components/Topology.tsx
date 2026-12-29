@@ -54,7 +54,8 @@ export function Topology({ scene, cursor, progress, transition }: { transition?:
       const viewport=svg.getBoundingClientRect()
       const boxes=actors.map((actor,i)=>{
         const b=svg.querySelector<SVGGElement>('[data-device="'+i+'"]')?.getBBox()
-        return new DOMRect(actor.x+(b?.x??-59),actor.y+(b?.y??-25),b?.width||118,b?.height||50)
+        const extra=events.some(e=>e.afterNotes?.actor===i) ? 130 : events.some(e=>e.note?.actor===i) ? 72 : 0
+        return new DOMRect(actor.x+(b?.x??-59),actor.y+(b?.y??-25),(b?.width||118)+extra,b?.height||50)
       })
       function frame(indices?:number[]){
         const rects=indices ? indices.map(i=>boxes[i]) : boxes.slice()
@@ -92,11 +93,28 @@ export function Topology({ scene, cursor, progress, transition }: { transition?:
     [event.from,event.to].join('-'), event,
   ]))
   const linkFor=({from,to}: SceneEvent)=>route(actors[from],actors[to],links.has(to+'-'+from) ? 6 : 0)
+  // Anchor the short DNS-style note to playback so seeking never leaves stale labels.
+  const notes=new Map<number,{text:string;opacity:number}>()
+  for(const i of [cursor-1,cursor]){
+    const note=events[i]?.note
+    if(!note || motion.moving) continue
+    const age=cursor-i+progress-(note.atStart?0:timeline.arrival[0])
+    const opacity=smooth(ramp(age,[0,.11]))*(1-smooth(ramp(age,[.56,.78])))
+    if(opacity>0) notes.set(note.actor,{text:note.text,opacity})
+  }
+  const after=current?.afterNotes
+  if(after && transition && transition.noteMs>=0){
+    const tick=transition.noteMs/after.intervalMs
+    const text=after.labels[Math.floor(tick)]
+    const phase=tick%1
+    const opacity=smooth(ramp(phase,[0,.14]))*(1-smooth(ramp(phase,[.78,.98])))
+    if(text && opacity>0) notes.set(after.actor,{text,opacity})
+  }
   const delivery = current?.delivery
   const parcel = delivery && route(actors[delivery.from], actors[delivery.to])
   const fraction = delivery ? mix(delivery.start, delivery.end,
     delivery.arrival ? ramp(progress, [0, timeline.arrival[0]]) : progress) : 0
-  const activeRoute = current && !motion.moving && !internal && !delivery?.arrival && linkFor(current)
+  const activeRoute = current && current.from!==current.to && !motion.moving && !internal && !delivery?.arrival && linkFor(current)
 
 
   return <svg ref={canvas} className="network-scene" viewBox={view || "0 0 780 520"} role="img" aria-label="协议交互演示">
@@ -178,7 +196,7 @@ export function Topology({ scene, cursor, progress, transition }: { transition?:
                 {receipt.receipt!=='sent' && <path d="M9 2l3 3 10-11"/>}
               </g>
             </g>}
-            <text y={actor.labelAbove?-74:68}>{actor.name}</text><text className="network-id" y={actor.labelAbove?-56:86}>{actor.id}</text>
+            <text x={actor.labelOffsetX} y={actor.labelAbove?-74:68}>{actor.name}</text><text className="network-id" x={actor.labelOffsetX} y={actor.labelAbove?-56:86}>{actor.id}</text>
           </g>
         </g>
       })}
@@ -216,6 +234,15 @@ export function Topology({ scene, cursor, progress, transition }: { transition?:
         </g>
       </g>}
     </g>
+    {[...notes].map(([index,note])=>{
+      const actor=actors[index]
+      const w=18+Array.from(note.text).reduce((sum,c)=>sum+(c.charCodeAt(0)>255?13:8),0)
+      return <g key={index} className="entity-note" opacity={note.opacity}
+        transform={`translate(${actor.x+(actor.kind==='mobile'?35:53)} ${actor.y-12})`}>
+        <rect y="-14" width={w} height="28" rx="4" stroke="var(--protocol-路由)" fill="var(--surface)"/>
+        <text x="9" y="5" fontSize="13" fill="var(--text)">{note.text}</text>
+      </g>
+    })}
     {current && activeRoute && <PacketMotion event={current} progress={progress}
       path={[activeRoute]}/>}
 

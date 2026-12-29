@@ -47,3 +47,7 @@
 来源为 [AliShafiee2003/protocol-explorer](https://github.com/AliShafiee2003/protocol-explorer)，原项目作者 Dilum Sanjaya。取自 assets/index-4NePqLyW.js、index-D7FMEo1m.css、zh-DWvsr0s_.js 和对应的 Iosevka 字体。字体许可见 public/reference/mail/Iosevka-LICENSE.md。
 
 从发布包提取 SMTP、IMAP 依赖的 SVG、镜头、时间轴、动画与中文词条，增加按报文定位能力并遮盖示例凭据。原始应用外壳与其他课程不加载。增强版仓库未附明确的项目许可，公开分发前需确认授权。
+
+## SIP 网络电话
+
+增强版 GitHub 发布包 index-4NePqLyW.js 未包含 SIP。课程取自 Dilum Sanjaya 的 [Protocol Explorer 在线版](https://protocol-explorer-alpha.vercel.app/) 的 index-CsSDR2OZ.js 和 zh-AH-lIMHP.js。仅提取 SIP 课程、中文词条、SVG、渲染器和播放控制，增加工作台按报文定位，复用现有网络样式和字体。课程元数据在 src/lessons/protocols/sip-data.json，交互说明在 sip.ts。公开分发前请确认上游授权。

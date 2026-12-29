@@ -1,4 +1,9 @@
 :root {
+  --protocol-能力查询: #2474F5;
+  --protocol-路由: #E1A100;
+  --protocol-RBM: #7957E8;
+  --protocol-SIP: #089DB5;
+  --protocol-IMDN: #AD4889;
   --protocol-配置: #F5B800;
   --protocol-DNS: #2474F5;
   --protocol-HTTPS: #00AC76;
@@ -45,3 +50,12 @@
 .layer-查询 { color: var(--protocol-查询); --packet-fill: var(--protocol-查询) }
 .layer-回答 { color: var(--protocol-回答); --packet-fill: var(--protocol-回答) }
 .layer-引荐 { color: var(--protocol-引荐); --packet-fill: var(--protocol-引荐) }
+
+.layer-SIP请求 { color: #f2ac0a; --packet-fill: #f2ac0a }
+.layer-SIP响应 { color: #7656e0; --packet-fill: #7656e0 }
+.layer-RTP { color: #12a56b; --packet-fill: #12a56b }
+.layer-能力查询 { color: var(--protocol-能力查询); --packet-fill: var(--protocol-能力查询) }
+.layer-路由 { color: var(--protocol-路由); --packet-fill: var(--protocol-路由) }
+.layer-RBM { color: var(--protocol-RBM); --packet-fill: var(--protocol-RBM) }
+.layer-SIP { color: var(--protocol-SIP); --packet-fill: var(--protocol-SIP) }
+.layer-IMDN { color: var(--protocol-IMDN); --packet-fill: var(--protocol-IMDN) }

@@ -1,0 +1,423 @@
+{
+  "title": "网络电话",
+  "overview": "SIP 负责在互联网上建立电话通话：办公桌上的电话、电话应用，以及它们背后的运营商。电话先登录运营商的 SIP 服务器。要打给别人时，它发送 INVITE；对方电话响铃并接听，双方商定如何发送语音，之后语音以 RTP 传输。消息是纯文本，和 HTTP 很像。",
+  "facts": [
+    [
+      "层",
+      "应用层（第 7 层）"
+    ],
+    [
+      "端口",
+      "UDP 或 TCP 5060"
+    ],
+    [
+      "建立通话",
+      "INVITE, 180, 200, ACK"
+    ],
+    [
+      "语音",
+      "RTP，由 SDP 描述"
+    ],
+    [
+      "这里的编解码器",
+      "G.711, 64 kbit/s"
+    ],
+    [
+      "定义于",
+      "RFC 3261"
+    ]
+  ],
+  "stages": [
+    {
+      "title": "登记",
+      "label": "电话告诉服务器自己在哪",
+      "text": "Alice 的电话（她笔记本电脑上的一个应用）向运营商的 SIP 服务器登记：alice@example.net 在这里。服务器回复 401 并附上质询，于是电话用质询和密码算出的哈希再请求一次。200 OK：登记有效一小时。",
+      "facts": [
+        [
+          "端口",
+          "UDP 5060"
+        ],
+        [
+          "登录",
+          "是哈希，不是密码"
+        ],
+        [
+          "有效期",
+          "3600 s，然后重新登记"
+        ]
+      ]
+    },
+    {
+      "title": "呼叫 Bob",
+      "label": "由服务器转发的 INVITE",
+      "text": "Alice 拨打 bob@example.net。她的 INVITE 带着 SDP：G.711 音频，发到她的电话。服务器回复 100 Trying，查到 Bob 的电话在哪登记，然后转发 INVITE，加上自己的 Via 和 Record-Route，并在 SDP 中换成自己的地址：语音将经过服务器。",
+      "facts": [
+        [
+          "To",
+          "sip:bob@example.net"
+        ],
+        [
+          "提议 (SDP)",
+          "G.711，端口 49170"
+        ],
+        [
+          "100 Trying",
+          "让 Alice 不再重发"
+        ]
+      ]
+    },
+    {
+      "title": "响铃",
+      "label": "回应沿原路返回",
+      "text": "Bob 的电话开始响铃并告知对方：180 Ringing。响应沿着 Via 头部按请求来的路线返回，所以先到服务器，服务器去掉自己的 Via 后转给 Alice。她的电话播放回铃音。",
+      "facts": [
+        [
+          "响应",
+          "180 Ringing"
+        ],
+        [
+          "返回路线",
+          "Via 头部，倒序"
+        ],
+        [
+          "Alice 听到",
+          "回铃音"
+        ]
+      ]
+    },
+    {
+      "title": "已接听",
+      "label": "200 OK，然后 ACK",
+      "text": "Bob 接起电话。他的 200 OK 带着 SDP 应答：G.711，发到他的电话。服务器在转给 Alice 之前再次换成自己的地址。Alice 的电话用 ACK 确认，服务器把它转给 Bob。通话建立了。",
+      "facts": [
+        [
+          "应答 (SDP)",
+          "G.711，端口 49172"
+        ],
+        [
+          "确认方式",
+          "ACK"
+        ],
+        [
+          "语音发往",
+          "服务器，端口 40000、40002"
+        ]
+      ]
+    },
+    {
+      "title": "通话中",
+      "label": "语音以 RTP 传输",
+      "text": "现在是语音：每部电话每 20 ms 通过 UDP 发送一个 RTP 包，里面有 160 字节的 G.711 声音、一个序列号和一个时间戳。数据包先到服务器，再由服务器转给另一部电话。通话期间 SIP 一言不发。",
+      "facts": [
+        [
+          "间隔",
+          "20 ms，160 字节声音"
+        ],
+        [
+          "承载方式",
+          "基于 UDP 的 RTP"
+        ],
+        [
+          "这期间的 SIP",
+          "无话可说"
+        ]
+      ]
+    },
+    {
+      "title": "挂断",
+      "label": "BYE，然后 200 OK",
+      "text": "Bob 挂断：他的电话发送 BYE，按 Record-Route 的要求经过服务器，Alice 的电话回复 200 OK。双方都停止发送语音。这通电话用了四种请求；语音本身从来不属于 SIP。",
+      "facts": [
+        [
+          "请求",
+          "BYE"
+        ],
+        [
+          "回答",
+          "200 OK"
+        ],
+        [
+          "之后",
+          "RTP 停止"
+        ]
+      ]
+    }
+  ],
+  "outro": {
+    "title": "通话结束",
+    "label": "登记、响铃、通话、挂断",
+    "text": "Alice 的电话用一个从未发送过的密码完成登记，通过 SIP 服务器呼叫 Bob 的电话，听到它响铃，然后通过 RTP 通话，直到 Bob 用 BYE 挂断。SIP 只负责建立和结束通话；语音由它自己的数据包传送。按“重播”可以再看一遍。",
+    "facts": [
+      [
+        "请求",
+        "REGISTER, INVITE, ACK, BYE"
+      ],
+      [
+        "语音",
+        "每个方向每秒 50 个包"
+      ],
+      [
+        "经由",
+        "运营商的服务器"
+      ],
+      [
+        "加密",
+        "无（SIPS 和 SRTP 才加密）"
+      ]
+    ]
+  },
+  "packets": [
+    {
+      "stage": 0,
+      "from": "client",
+      "to": "relay",
+      "layer": "SIP请求",
+      "time": "0.000s",
+      "protocol": "SIP",
+      "name": "Request: REGISTER sip:example.net",
+      "size": "349 B",
+      "ports": "5060 → 5060",
+      "detail": "REGISTER sip:example.net SIP/2.0\nVia: SIP/2.0/UDP 192.168.1.10:5060;rport;branch=z9hG4bK-r1\nMax-Forwards: 70\nFrom: <sip:alice@example.net>;tag=a73k\nTo: <sip:alice@example.net>\nCall-ID: reg-5e1f@192.168.1.10\nCSeq: 1 REGISTER\nContact: <sip:alice@192.168.1.10:5060>\nExpires: 3600\nContent-Length: 0\n"
+    },
+    {
+      "stage": 0,
+      "from": "relay",
+      "to": "client",
+      "layer": "SIP响应",
+      "time": "0.021s",
+      "protocol": "SIP",
+      "name": "Status: 401 Unauthorized",
+      "size": "395 B",
+      "ports": "5060 → 5060",
+      "detail": "SIP/2.0 401 Unauthorized\nVia: SIP/2.0/UDP 192.168.1.10:5060;rport=5060;received=198.51.100.7;branch=z9hG4bK-r1\nFrom: <sip:alice@example.net>;tag=a73k\nTo: <sip:alice@example.net>;tag=s91d\nCall-ID: reg-5e1f@192.168.1.10\nCSeq: 1 REGISTER\nWWW-Authenticate: Digest realm=\"example.net\", nonce=\"7b2e91c4\", qop=\"auth\", algorithm=MD5\nContent-Length: 0\n"
+    },
+    {
+      "stage": 0,
+      "from": "client",
+      "to": "relay",
+      "layer": "SIP请求",
+      "time": "0.042s",
+      "protocol": "SIP",
+      "name": "Request: REGISTER sip:example.net",
+      "size": "534 B",
+      "ports": "5060 → 5060",
+      "detail": "REGISTER sip:example.net SIP/2.0\nVia: SIP/2.0/UDP 192.168.1.10:5060;rport;branch=z9hG4bK-r2\nMax-Forwards: 70\nFrom: <sip:alice@example.net>;tag=a73k\nTo: <sip:alice@example.net>\nCall-ID: reg-5e1f@192.168.1.10\nCSeq: 2 REGISTER\nContact: <sip:alice@192.168.1.10:5060>\nAuthorization: Digest …\nExpires: 3600\nContent-Length: 0\n"
+    },
+    {
+      "stage": 0,
+      "from": "relay",
+      "to": "client",
+      "layer": "SIP响应",
+      "time": "0.063s",
+      "protocol": "SIP",
+      "name": "Status: 200 OK (REGISTER)",
+      "size": "347 B",
+      "ports": "5060 → 5060",
+      "detail": "SIP/2.0 200 OK\nVia: SIP/2.0/UDP 192.168.1.10:5060;rport=5060;received=198.51.100.7;branch=z9hG4bK-r2\nFrom: <sip:alice@example.net>;tag=a73k\nTo: <sip:alice@example.net>;tag=s91d\nCall-ID: reg-5e1f@192.168.1.10\nCSeq: 2 REGISTER\nContact: <sip:alice@192.168.1.10:5060>;expires=3600\nContent-Length: 0\n"
+    },
+    {
+      "stage": 1,
+      "from": "client",
+      "to": "relay",
+      "layer": "SIP请求",
+      "time": "2.500s",
+      "protocol": "SIP/SDP",
+      "name": "Request: INVITE sip:bob@example.net",
+      "size": "539 B",
+      "ports": "5060 → 5060",
+      "detail": "INVITE sip:bob@example.net SIP/2.0\nVia: SIP/2.0/UDP 192.168.1.10:5060;rport;branch=z9hG4bK-i1\nMax-Forwards: 70\nFrom: \"Alice\" <sip:alice@example.net>;tag=f1c2\nTo: <sip:bob@example.net>\nCall-ID: call-7c2e@192.168.1.10\nCSeq: 1 INVITE\nContact: <sip:alice@192.168.1.10:5060>\nContent-Type: application/sdp\nContent-Length: 165\n\nv=0\no=alice 2890 2890 IN IP4 192.168.1.10\ns=-\nc=IN IP4 192.168.1.10\nt=0 0\nm=audio 49170 RTP/AVP 0 101\na=rtpmap:0 PCMU/8000\na=rtpmap:101 telephone-event/8000"
+    },
+    {
+      "stage": 1,
+      "from": "relay",
+      "to": "client",
+      "layer": "SIP响应",
+      "time": "2.521s",
+      "protocol": "SIP",
+      "name": "Status: 100 Trying",
+      "size": "294 B",
+      "ports": "5060 → 5060",
+      "detail": "SIP/2.0 100 Trying\nVia: SIP/2.0/UDP 192.168.1.10:5060;rport=5060;received=198.51.100.7;branch=z9hG4bK-i1\nFrom: \"Alice\" <sip:alice@example.net>;tag=f1c2\nTo: <sip:bob@example.net>\nCall-ID: call-7c2e@192.168.1.10\nCSeq: 1 INVITE\nContent-Length: 0\n"
+    },
+    {
+      "stage": 1,
+      "from": "relay",
+      "to": "peer",
+      "layer": "SIP请求",
+      "time": "2.521s",
+      "protocol": "SIP/SDP",
+      "name": "Request: INVITE sip:bob@192.168.0.23:5060",
+      "size": "658 B",
+      "ports": "5060 → 5060",
+      "detail": "INVITE sip:bob@192.168.0.23:5060 SIP/2.0\nRecord-Route: <sip:203.0.113.50;lr>\nVia: SIP/2.0/UDP 203.0.113.50;branch=z9hG4bK-p1\nVia: SIP/2.0/UDP 192.168.1.10:5060;rport=5060;received=198.51.100.7;branch=z9hG4bK-i1\nMax-Forwards: 69\nFrom: \"Alice\" <sip:alice@example.net>;tag=f1c2\nTo: <sip:bob@example.net>\nCall-ID: call-7c2e@192.168.1.10\nCSeq: 1 INVITE\nContact: <sip:alice@192.168.1.10:5060>\nContent-Type: application/sdp\nContent-Length: 165\n\nv=0\no=alice 2890 2890 IN IP4 203.0.113.50\ns=-\nc=IN IP4 203.0.113.50\nt=0 0\nm=audio 40002 RTP/AVP 0 101\na=rtpmap:0 PCMU/8000\na=rtpmap:101 telephone-event/8000"
+    },
+    {
+      "stage": 2,
+      "from": "peer",
+      "to": "relay",
+      "layer": "SIP响应",
+      "time": "2.560s",
+      "protocol": "SIP",
+      "name": "Status: 180 Ringing",
+      "size": "428 B",
+      "ports": "5060 → 5060",
+      "detail": "SIP/2.0 180 Ringing\nVia: SIP/2.0/UDP 203.0.113.50;branch=z9hG4bK-p1\nVia: SIP/2.0/UDP 192.168.1.10:5060;rport=5060;received=198.51.100.7;branch=z9hG4bK-i1\nRecord-Route: <sip:203.0.113.50;lr>\nFrom: \"Alice\" <sip:alice@example.net>;tag=f1c2\nTo: <sip:bob@example.net>;tag=b8e4\nCall-ID: call-7c2e@192.168.1.10\nCSeq: 1 INVITE\nContact: <sip:bob@192.168.0.23:5060>\nContent-Length: 0\n"
+    },
+    {
+      "stage": 2,
+      "from": "relay",
+      "to": "client",
+      "layer": "SIP响应",
+      "time": "2.586s",
+      "protocol": "SIP",
+      "name": "Status: 180 Ringing",
+      "size": "379 B",
+      "ports": "5060 → 5060",
+      "detail": "SIP/2.0 180 Ringing\nVia: SIP/2.0/UDP 192.168.1.10:5060;rport=5060;received=198.51.100.7;branch=z9hG4bK-i1\nRecord-Route: <sip:203.0.113.50;lr>\nFrom: \"Alice\" <sip:alice@example.net>;tag=f1c2\nTo: <sip:bob@example.net>;tag=b8e4\nCall-ID: call-7c2e@192.168.1.10\nCSeq: 1 INVITE\nContact: <sip:bob@192.168.0.23:5060>\nContent-Length: 0\n"
+    },
+    {
+      "stage": 3,
+      "from": "peer",
+      "to": "relay",
+      "layer": "SIP响应",
+      "time": "6.320s",
+      "protocol": "SIP/SDP",
+      "name": "Status: 200 OK (INVITE)",
+      "size": "619 B",
+      "ports": "5060 → 5060",
+      "detail": "SIP/2.0 200 OK\nVia: SIP/2.0/UDP 203.0.113.50;branch=z9hG4bK-p1\nVia: SIP/2.0/UDP 192.168.1.10:5060;rport=5060;received=198.51.100.7;branch=z9hG4bK-i1\nRecord-Route: <sip:203.0.113.50;lr>\nFrom: \"Alice\" <sip:alice@example.net>;tag=f1c2\nTo: <sip:bob@example.net>;tag=b8e4\nCall-ID: call-7c2e@192.168.1.10\nCSeq: 1 INVITE\nContact: <sip:bob@192.168.0.23:5060>\nContent-Type: application/sdp\nContent-Length: 163\n\nv=0\no=bob 4410 4410 IN IP4 192.168.0.23\ns=-\nc=IN IP4 192.168.0.23\nt=0 0\nm=audio 49172 RTP/AVP 0 101\na=rtpmap:0 PCMU/8000\na=rtpmap:101 telephone-event/8000"
+    },
+    {
+      "stage": 3,
+      "from": "relay",
+      "to": "client",
+      "layer": "SIP响应",
+      "time": "6.346s",
+      "protocol": "SIP/SDP",
+      "name": "Status: 200 OK (INVITE)",
+      "size": "570 B",
+      "ports": "5060 → 5060",
+      "detail": "SIP/2.0 200 OK\nVia: SIP/2.0/UDP 192.168.1.10:5060;rport=5060;received=198.51.100.7;branch=z9hG4bK-i1\nRecord-Route: <sip:203.0.113.50;lr>\nFrom: \"Alice\" <sip:alice@example.net>;tag=f1c2\nTo: <sip:bob@example.net>;tag=b8e4\nCall-ID: call-7c2e@192.168.1.10\nCSeq: 1 INVITE\nContact: <sip:bob@192.168.0.23:5060>\nContent-Type: application/sdp\nContent-Length: 163\n\nv=0\no=bob 4410 4410 IN IP4 203.0.113.50\ns=-\nc=IN IP4 203.0.113.50\nt=0 0\nm=audio 40000 RTP/AVP 0 101\na=rtpmap:0 PCMU/8000\na=rtpmap:101 telephone-event/8000"
+    },
+    {
+      "stage": 3,
+      "from": "client",
+      "to": "relay",
+      "layer": "SIP请求",
+      "time": "6.367s",
+      "protocol": "SIP",
+      "name": "Request: ACK sip:bob@192.168.0.23:5060",
+      "size": "340 B",
+      "ports": "5060 → 5060",
+      "detail": "ACK sip:bob@192.168.0.23:5060 SIP/2.0\nVia: SIP/2.0/UDP 192.168.1.10:5060;rport;branch=z9hG4bK-a1\nRoute: <sip:203.0.113.50;lr>\nMax-Forwards: 70\nFrom: \"Alice\" <sip:alice@example.net>;tag=f1c2\nTo: <sip:bob@example.net>;tag=b8e4\nCall-ID: call-7c2e@192.168.1.10\nCSeq: 1 ACK\nContent-Length: 0\n"
+    },
+    {
+      "stage": 3,
+      "from": "relay",
+      "to": "peer",
+      "layer": "SIP请求",
+      "time": "6.388s",
+      "protocol": "SIP",
+      "name": "Request: ACK sip:bob@192.168.0.23:5060",
+      "size": "386 B",
+      "ports": "5060 → 5060",
+      "detail": "ACK sip:bob@192.168.0.23:5060 SIP/2.0\nVia: SIP/2.0/UDP 203.0.113.50;branch=z9hG4bK-p2\nVia: SIP/2.0/UDP 192.168.1.10:5060;rport=5060;received=198.51.100.7;branch=z9hG4bK-a1\nMax-Forwards: 69\nFrom: \"Alice\" <sip:alice@example.net>;tag=f1c2\nTo: <sip:bob@example.net>;tag=b8e4\nCall-ID: call-7c2e@192.168.1.10\nCSeq: 1 ACK\nContent-Length: 0\n"
+    },
+    {
+      "stage": 4,
+      "from": "client",
+      "to": "relay",
+      "layer": "RTP",
+      "time": "6.420s",
+      "protocol": "RTP",
+      "name": "PT=ITU-T G.711 PCMU, SSRC=0x3A9F12C4, Seq=11203, Time=54720",
+      "size": "214 B",
+      "ports": "49170 → 40000",
+      "detail": "PT=ITU-T G.711 PCMU, SSRC=0x3A9F12C4, Seq=11203, Time=54720"
+    },
+    {
+      "stage": 4,
+      "from": "relay",
+      "to": "peer",
+      "layer": "RTP",
+      "time": "6.441s",
+      "protocol": "RTP",
+      "name": "PT=ITU-T G.711 PCMU, SSRC=0x3A9F12C4, Seq=11203, Time=54720",
+      "size": "214 B",
+      "ports": "40002 → 49172",
+      "detail": "PT=ITU-T G.711 PCMU, SSRC=0x3A9F12C4, Seq=11203, Time=54720"
+    },
+    {
+      "stage": 4,
+      "from": "peer",
+      "to": "relay",
+      "layer": "RTP",
+      "time": "6.470s",
+      "protocol": "RTP",
+      "name": "PT=ITU-T G.711 PCMU, SSRC=0x77D0E95B, Seq=30871, Time=913600",
+      "size": "214 B",
+      "ports": "49172 → 40002",
+      "detail": "PT=ITU-T G.711 PCMU, SSRC=0x77D0E95B, Seq=30871, Time=913600"
+    },
+    {
+      "stage": 4,
+      "from": "relay",
+      "to": "client",
+      "layer": "RTP",
+      "time": "6.496s",
+      "protocol": "RTP",
+      "name": "PT=ITU-T G.711 PCMU, SSRC=0x77D0E95B, Seq=30871, Time=913600",
+      "size": "214 B",
+      "ports": "40000 → 49170",
+      "detail": "PT=ITU-T G.711 PCMU, SSRC=0x77D0E95B, Seq=30871, Time=913600"
+    },
+    {
+      "stage": 5,
+      "from": "peer",
+      "to": "relay",
+      "layer": "SIP请求",
+      "time": "9.800s",
+      "protocol": "SIP",
+      "name": "Request: BYE sip:alice@192.168.1.10:5060",
+      "size": "342 B",
+      "ports": "5060 → 5060",
+      "detail": "BYE sip:alice@192.168.1.10:5060 SIP/2.0\nVia: SIP/2.0/UDP 192.168.0.23:5060;rport;branch=z9hG4bK-b1\nRoute: <sip:203.0.113.50;lr>\nMax-Forwards: 70\nFrom: <sip:bob@example.net>;tag=b8e4\nTo: \"Alice\" <sip:alice@example.net>;tag=f1c2\nCall-ID: call-7c2e@192.168.1.10\nCSeq: 1 BYE\nContent-Length: 0\n"
+    },
+    {
+      "stage": 5,
+      "from": "relay",
+      "to": "client",
+      "layer": "SIP请求",
+      "time": "9.826s",
+      "protocol": "SIP",
+      "name": "Request: BYE sip:alice@192.168.1.10:5060",
+      "size": "390 B",
+      "ports": "5060 → 5060",
+      "detail": "BYE sip:alice@192.168.1.10:5060 SIP/2.0\nVia: SIP/2.0/UDP 203.0.113.50;branch=z9hG4bK-p3\nVia: SIP/2.0/UDP 192.168.0.23:5060;rport=5060;received=198.51.100.200;branch=z9hG4bK-b1\nMax-Forwards: 69\nFrom: <sip:bob@example.net>;tag=b8e4\nTo: \"Alice\" <sip:alice@example.net>;tag=f1c2\nCall-ID: call-7c2e@192.168.1.10\nCSeq: 1 BYE\nContent-Length: 0\n"
+    },
+    {
+      "stage": 5,
+      "from": "client",
+      "to": "relay",
+      "layer": "SIP响应",
+      "time": "9.847s",
+      "protocol": "SIP",
+      "name": "Status: 200 OK (BYE)",
+      "size": "347 B",
+      "ports": "5060 → 5060",
+      "detail": "SIP/2.0 200 OK\nVia: SIP/2.0/UDP 203.0.113.50;branch=z9hG4bK-p3\nVia: SIP/2.0/UDP 192.168.0.23:5060;rport=5060;received=198.51.100.200;branch=z9hG4bK-b1\nFrom: <sip:bob@example.net>;tag=b8e4\nTo: \"Alice\" <sip:alice@example.net>;tag=f1c2\nCall-ID: call-7c2e@192.168.1.10\nCSeq: 1 BYE\nContent-Length: 0\n"
+    },
+    {
+      "stage": 5,
+      "from": "relay",
+      "to": "peer",
+      "layer": "SIP响应",
+      "time": "9.868s",
+      "protocol": "SIP",
+      "name": "Status: 200 OK (BYE)",
+      "size": "298 B",
+      "ports": "5060 → 5060",
+      "detail": "SIP/2.0 200 OK\nVia: SIP/2.0/UDP 192.168.0.23:5060;rport=5060;received=198.51.100.200;branch=z9hG4bK-b1\nFrom: <sip:bob@example.net>;tag=b8e4\nTo: \"Alice\" <sip:alice@example.net>;tag=f1c2\nCall-ID: call-7c2e@192.168.1.10\nCSeq: 1 BYE\nContent-Length: 0\n"
+    }
+  ]
+}

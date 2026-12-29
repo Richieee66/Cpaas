@@ -8,6 +8,7 @@ export interface Actor {
   kind: ActorKind
   mailRole?: 'outgoing' | 'incoming'
   labelAbove?: boolean
+  labelOffsetX?: number
   badge?: 'business' | 'chat'
   x: number
   y: number
@@ -20,6 +21,8 @@ export interface SceneEvent {
   to: number
   name: string
   title?: string
+  afterNotes?: { actor:number; labels:readonly string[]; intervalMs:number }
+  note?: { actor:number; text:string; atStart?:boolean }
   temporaryLink?: boolean
   receipt?: 'sent' | 'delivered' | 'read'
   payload?: string

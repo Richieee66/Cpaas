@@ -20,7 +20,7 @@ export function sceneTimeline(events:readonly Interaction[]) {
   })
 }
 
-export type Transition = ReturnType<typeof sceneTimeline>[number] & {ms:number}
+export type Transition = ReturnType<typeof sceneTimeline>[number] & {ms:number;noteMs:number}
 const clamp=(n:number)=>Math.max(0,Math.min(1,n))
 
 // Enhanced focus / show actions. Ordinary packets keep the accumulated scene.

@@ -19,6 +19,6 @@ export function MailTopology({id,host,dark,visible}:{
     host.attach(player.current)
   }
   return <iframe ref={frame} title={id.toUpperCase()+' 原版网络动画'} tabIndex={-1}
-    src={'/reference/mail/index.html#'+id} onLoad={connect}
+    src={id==='sip' ? '/reference/mail/sip.html' : '/reference/mail/index.html#'+id} onLoad={connect}
     style={{position:'absolute',inset:0,width:'100%',height:'100%',border:0,pointerEvents:'none',visibility:visible?'visible':'hidden'}}/>
 }

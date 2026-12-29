@@ -39,3 +39,7 @@ WhatsApp 产品课沿用 Webhook 的订单 #9527。以 BSP 接入 Meta Cloud API
 ## Email 产品课程
 
 六阶段演示企业发信与投递回调，使用通用拓扑和六列报文流。三条 DKIM CNAME 合并为一个配置动作，具体值在报文详情。域名验证后直接提交邮件，假设发件人和生产权限已配置。投递事件依据收件服务器接受邮件的结果，手机同步与回调可独立进行。
+
+## RCS 跨网示例
+
+以 [Google RBM 业务接口](https://developers.google.com/business-communications/rcs-business-messaging/guides/get-started/how-it-works) 示意平台侧交互。目的网采用[国内 5G 消息试点架构](https://www.telecomsci.com/zh/article/doi/10.11959/j.issn.1000-0801.2023075/)的网关与 5GMC 分工，源网折叠到 RBM。该图不表示 Google 与具体国内运营商的商用互联。按 [GSMA RCC.07](https://www.gsma.com/solutions-and-impact/technologies/networks/wp-content/uploads/2025/03/RCC.07-v15.0.pdf) 选用可由 SIP MESSAGE 承载的短独立消息示例。送达及显示采用 IMDN，按钮回传单列。省略 SIP 事务应答及媒体下载。
