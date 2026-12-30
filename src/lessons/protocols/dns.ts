@@ -27,6 +27,8 @@ export const actors:Actor[] = [
   {id:'198.51.100.53',name:'权威服务器',kind:'database',description:'返回主机地址',x:664,y:410},
 ]
 export const host = 'www.example.com'
+const router = {x:278,y:230}
+const internet = {x:496,y:315}
 const answer = '203.0.113.10'
 const transactions = [[54871,39486],[38143,20935],[41766,11152],[50911,58884]]
 function packet(stage:number,from:number,to:number,ms:number,bytes:number,title:string,summary:string):Interaction {
@@ -60,7 +62,8 @@ function packet(stage:number,from:number,to:number,ms:number,bytes:number,title:
   }
   fields.push(['时间',time,'相对查询起点'],['包长',bytes+' B','示例报文大小'])
   const label=reply?layer:'DNS 查询'
-  return {stage,from,to,layer,time,bytes,title,summary,fields,status:label,name,
+  const via = peer ? [internet] : reply ? [internet,router] : [router,internet]
+  return {stage,from,to,via,layer,protocol:"DNS",time,bytes,title,summary,fields,status:label,name,
     packetKind:reply?'response':'request',annotation:{label,detail,showField:false},
     durationMs:from===0?8150:to===0?4900:to===2?4750:3700}
 }
@@ -74,4 +77,4 @@ export const events = [
   packet(3,4,1,62,102,'返回权威 A 记录','权威服务器返回地址和记录的缓存期限。'),
   packet(4,1,0,82,91,'将 IP 地址返回客户端','客户端获得 IPv4 地址，解析器缓存 A 记录。'),
 ]
-export const scene = {title:'名称解析',actors,events}
+export const scene = {title:'名称解析',layout:'dns' as const,actors,events,host,router,internet}

@@ -1,3 +1,5 @@
+export type Point = {x:number; y:number}
+
 export type ActorKind = 'application' | 'platform' | 'gateway' | 'database' | 'network' | 'mobile' | 'user' | 'queue' | 'review' | 'inbox'
 export type PacketKind = 'request' | 'response' | 'message' | 'connection'
 
@@ -19,6 +21,7 @@ export interface SceneEvent {
   protocol?: string
   from: number
   to: number
+  via?: readonly Point[]
   name: string
   title?: string
   afterNotes?: { actor:number; labels:readonly string[]; intervalMs:number }
@@ -38,11 +41,21 @@ export interface SceneEvent {
   durationMs?: number
 }
 
-export interface Scene {
+interface BaseScene {
   actors: readonly Actor[]
   events: readonly SceneEvent[]
   regions?: readonly { label: string; x: number; y: number; width: number; height: number }[]
 }
+
+export interface DnsScene extends BaseScene {
+  layout: 'dns'
+  host: string
+  router: Point
+  internet: Point
+  events: readonly Interaction[]
+}
+
+export type Scene = (BaseScene & {layout?: undefined}) | DnsScene
 
 export type Interaction = SceneEvent & {
   summary: string

@@ -1,24 +1,22 @@
 import { PacketMotion } from "./PacketMotion"
 import { Globe } from 'lucide-react'
 import { mix, ramp, smooth } from '../engine/animation'
-import { actors, events, host } from '../lessons/protocols/dns'
+import { useMemo } from 'react'
+import type { DnsScene } from '../engine/types'
 import { cameraEase, projector } from '../engine/camera'
-import { lane } from '../engine/routes'
+import { route } from '../engine/routes'
 
-const router = {x:278,y:230}
-const internet = {x:496,y:315}
-const [client,resolver,...servers] = actors
-const access = [client,router,internet,resolver]
-const routes = [access,...servers.map(server=>[resolver,internet,server])]
-const view = (i:number) => i<0 ? [390,260,1] : events[i].stage===0 || events[i].stage===4 ? [382,258,1.03] : [540,252,1.14]
 const offsets = [[-16,65],[ -46,-3],[0,-62],[0,-62],[0,-62]]
 
 
-export function DnsTopology({cursor,progress}:{cursor:number;progress:number}) {
+export function DnsLayout({scene,cursor,progress}:{scene:DnsScene;cursor:number;progress:number}) {
+  const {actors,events,router,internet,host}=scene
+  const [client,resolver,...servers]=actors
+  const access=[client,router,internet,resolver]
+  const view = (i:number) => i<0 ? [390,260,1] : events[i].stage===0 || events[i].stage===4 ? [382,258,1.03] : [540,252,1.14]
+  const paths=useMemo(()=>events.map(({from,to,via})=>route(actors[from],actors[to],7,via,44).legs),[actors,events])
   const event=events[cursor]
-  const index=event ? Math.max(event.from,event.to)-1 : 0
-  const path=event?.packetKind==='response' ? [...routes[index]].reverse() : routes[index]
-  const legs=path.slice(1).map((end,i)=>lane(path[i],end,44,7))
+  const legs=paths[cursor]
   const opening=cursor===0
   const focus=opening ? cameraEase(ramp(progress,[0,.16]))*(1-cameraEase(ramp(progress,[.32,.49]))) : 0
   const [cx,cy,zoom]=view(cursor).map((v,i)=>mix(

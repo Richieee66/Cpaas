@@ -6,8 +6,11 @@ Vite、React、TypeScript 和 SVG。index.html 加载 src/main.tsx，浏览器�
 | --- | --- |
 | src/lessons/protocols/、src/lessons/products/ | 各课程独立的场景、概览、阶段、事件及报文字段 |
 | `src/engine/`、`src/components/Topology.tsx` | 场景类型、时间段、镜头、角色和报文动画 |
-| `src/engine/usePlayback.ts` | 唯一的播放计时、进度、跳转及倍速状态 |
-| `src/components/LearningWorkspace.tsx` | 工作台布局、视图选择、主题、快捷键和说明 |
+| `src/engine/usePlayback.ts` | React 播放状态订阅、场景时长与倍速设置 |
+| `src/components/LearningWorkspace.tsx` | 工作台布局、课程选择、主题、快捷键和播放控制 |
+| WorkspaceHeader.tsx | 搜索入口、视图按钮、主题切换和快捷键提示 |
+| CourseSidebar.tsx | 课程分类、学习阶段、完成标记与学习路径 |
+| StageDetails.tsx | 课程概览、阶段说明、状态追踪与报文详情入口 |
 | `src/components/SequenceDiagram.tsx`、`PacketInspector.tsx` | 按角色数量布局的时序图、数据驱动的报文详情 |
 | `src/components/PacketRecords.tsx`、`LessonSearch.tsx` | 记录与播放器工具栏、搜索和跳转 |
 | `src/styles/global.css` | 主题、响应式布局与组件样式 |
@@ -35,12 +38,22 @@ GitHub Actions 通过 Node 24 和锁定依赖验证构建。静态托管使用 V
 
 ## 添加课程
 
-在对应目录定义角色、阶段和事件，类型来自 src/engine/types.ts。在课程入口注册，默认使用 Topology。事件 title 与 name 默认组成报文框，特殊内容用 annotation 覆盖。DNS 通过 diagram 指定多段线路视图，与通用视图共用 camera、routes、PacketMotion 和播放时间轴。
+在对应目录定义角色、阶段和事件，类型来自 src/engine/types.ts。在课程入口注册，默认的 diagram 值为 scene，由工作台选择 Topology。事件 title 与 name 默认组成报文框，特殊内容用 annotation 覆盖。DNS 在 scene.layout 指定 dns，事件用 via 定义中间点。Topology 选择 DNS 布局，与普通场景共用 camera、routes、PacketMotion 和播放时间轴。
 
-## 邮件协议
+## 统一播放器
 
-SMTP 和 IMAP 作为两门独立课程注册。MailTopology 用本地 iframe 隔离增强版 SVG 和样式，仅挂载网络图。public/reference/mail/bridge.js 将原始时间轴的报文状态映射到 usePlayback；播放邮件课程期间 React 计时器停用。切换时序图时保留画布，切换课程时释放播放器。
+所有课程通过 src/engine/player.ts 处理连续播放、按阶段播放、暂停、回退与重播。clock.ts 合并并行补间，每帧只读取一次时间。切换课程或跳转时，旧动作的取消标记阻止过期回调继续更新。
+
+通用课程由 sceneTrack 计算入场、传输和侧标时长。SMTP、IMAP、SIP 使用 referenceTrack 将增强版的 focus、show、packet、note 排成同一接口的动作序列。只有 packet 占用报文序号。绑定时核对报文数量和阶段归属。
+
+ReferenceScene 按需加载 src/reference 中的增强版 SVG 绘制代码，用 Shadow DOM 隔离样式。切换时序图时保留画布，离开课程时释放观察器。绘制模块加载前，控制器分别保留连续播放和指定阶段的意图。
 
 src/lessons/protocols/mail-data.json 保存从同一版本导出的中文阶段、报文摘要和字段。mail.ts 按顺序配对 smtp.ts 和 imap.ts 中的交互说明。升级原版时同时校对动画事件与报文行，镜头、节点提示不占序号。
 
-Email 产品使用通用 Topology、networkFrame 和 PacketMotion，MailDevices 提供邮件设备。画布按网络整体边界取景，报文不改变镜头。收件箱状态按当前事件计算，支持回退。独立邮件协议播放器通过 bridge.js 读取统一协议色表。
+Email 产品使用通用 Topology、networkFrame 和 PacketMotion，MailDevices 提供邮件设备。画布按网络整体边界取景，报文不改变镜头。收件箱状态按当前事件计算，支持回退。ReferenceScene 读取统一协议色表。
+
+## 播放与搜索的更新范围
+
+通用拓扑按场景缓存静态线路和设备信息。播放进度驱动动态部分。搜索索引在课程加载时生成，结果列表仅在弹窗打开期间挂载。工作台快捷键监听器只在挂载时注册，事件触发时读取当前课程和进度。
+
+报文流、详情与检查器优先显示事件的 protocol，缺省时使用 layer。图例按实际 layer 去重，保留课程指定的顺序，再按首次出现顺序补齐遗漏项。

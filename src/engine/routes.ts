@@ -1,6 +1,5 @@
-import type { Actor } from './types'
-
-export type Point = {x:number; y:number}
+import type { Point } from './types'
+export type { Point } from './types'
 
 export type Segment = {start: Point; end: Point}
 
@@ -27,7 +26,16 @@ export function trace(path:Segment[],fraction:number) {
   return {edge,distance:edge.length}
 }
 
-export function route(from: Actor, to: Actor,offset=0) {
-  const {start,end}=lane(from,to,58,offset)
-  return { start, end, path: `M ${start.x} ${start.y} L ${end.x} ${end.y}` }
+export function route(from: Point, to: Point, offset=0, via:readonly Point[]=[], inset=58) {
+  const points = [from, ...via, to]
+  const legs = points.slice(1).map((end,i) => lane(points[i],end,inset,offset))
+  return { start:legs[0].start, end:legs[legs.length-1].end, legs, path:routePath(legs) }
+}
+
+export function routePath(legs: Segment[], fraction=1) {
+  return legs.map(({start,end}) => {
+    const x = fraction===1 ? end.x : start.x+(end.x-start.x)*fraction
+    const y = fraction===1 ? end.y : start.y+(end.y-start.y)*fraction
+    return `M ${start.x} ${start.y} L ${x} ${y}`
+  }).join(' ')
 }

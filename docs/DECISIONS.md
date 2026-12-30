@@ -1,5 +1,7 @@
 # 决策记录
 
+统一播放器保留一套播放时钟和阶段控制。普通场景按报文进度绘制，DNS 复用多段线路，邮件协议和 SIP 复用增强版 SVG 绘制动作。移除 iframe 和独立播放器，保留原有镜头、设备和字体来源。新增课程优先采用 scene 配置。
+
 2026-12-25 参考 [Protocol Explorer 增强版](https://github.com/AliShafiee2003/protocol-explorer) 的镜头与分段展示方式，使用本项目的 PacketMotion 统一普通拓扑及 DNS 的传输、贴点标签与收发反馈。报文按距离匀速移动，在多段路径的中间节点短暂停留，保留业务路径、交互顺序与倍速档位。
 
 DNS 课程参考 [Protocol Explorer](https://protocol-explorer-alpha.vercel.app/) 的 DNS 演示布局与示例报文，沿用项目已有设备 SVG。本地时间轴驱动五阶段、八条报文。路由器和互联网只作为转发路径展示，不单独产生 DNS 报文。示例地址与时间用于教学。

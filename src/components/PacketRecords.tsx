@@ -61,7 +61,7 @@ export function PacketRecords({ course, cursor, progress, playing, complete, spe
               <td><span className={`packet-number layer-${event.layer}`}>{index + 1}</span></td>
               <td>{roles[event.from].id}</td>
               <td>{roles[event.to].id}</td>
-              <td>{event.protocol || course.protocol || event.layer}</td>
+              <td>{event.protocol ?? event.layer}</td>
               <td><button onClick={() => onInspect(index)}>{event.name}</button></td>
               <td>{event.title}</td>
             </tr>
