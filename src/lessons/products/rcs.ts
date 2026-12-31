@@ -2,10 +2,25 @@ import type { Actor, Interaction, Stage } from '../../engine/types'
 
 export const spec='https://developers.google.com/business-communications/rcs-business-messaging/guides/build/messages/send'
 export const lesson={
+  entities: [
+    ['CPaaS 平台', '校验企业请求，查询号码能力，选择通道并关联回执。'],
+    ['RBM · RCS 商业消息平台', '接收企业消息并安排投递，可由 Google Jibe 或运营商提供。'],
+    ['NNI GW · 互通网关', '目的运营商接收其他网络消息的入口，把消息转交本地消息中心。'],
+    ['5GMC · 5G 消息中心', '本例中负责处理和分发消息，经运营商网络送到终端。'],
+    ['RCS Client · 终端消息应用', '在手机上接收富媒体消息并反馈送达、阅读等状态。'],
+  ] as const,
+  glossary: [
+    ['Agent · 企业消息账号', '代表企业发送 RCS 消息，用户可据此识别品牌。'],
+    ['能力查询', '发送前确认目标号码能否接收所需的 RCS 消息。'],
+    ['SMS 回落', '当号码不支持 RCS 时，按企业配置将内容转成纯文本短信。'],
+    ['IMDN · 即时消息处置通知', '终端反馈消息是否送达或已读，供平台更新投递进度。'],
+  ] as const,
   title:'富媒体消息', protocols:'HTTPS · SIP · IMDN',
-  overview:'企业主动发送订单 #9527 的发货通知。先查询收件号码能否接收富媒体卡片，再跟踪投递、阅读和按钮点击。',
-  facts:[['方向','A2P · 企业主动下发'],['消息','富媒体卡片'],['按钮','查看物流'],['投递通道','RCS']],
-  assumptions:'示例选用跨网互通和短独立消息模式，企业已获授权。RBM 侧合并表示业务平台与源网，目的网采用 5GMC 架构。接口与网络示意不代表特定厂商的实际部署。',
+  englishName: 'Rich Communication Services',
+  chineseName: '富媒体通信服务',
+  overview: '企业通过 RBM 平台向支持 RCS 的终端发送富媒体消息，并接收投递和用户互动反馈。',
+  demo: '对比两个号码的能力查询结果。号码 B 仅展示短信回落提示，号码 A 通过跨网互通和 5GMC 接收订单卡片，随后回传送达、已读和点击反馈。',
+  facts:[['方向','A2P · 企业主动下发'],['接入方式','HTTPS API'],['投递通道','RCS']] as const,
   layers:['HTTPS','能力查询','路由','RBM','SIP','IMDN','Webhook'].map(id=>({id})),
 }
 export const stages:Stage[]=[

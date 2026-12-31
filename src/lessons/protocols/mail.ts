@@ -31,8 +31,7 @@ export function mailCourse(id:keyof typeof data, explanations:[string,string][])
         [protocol==='DNS'?'UDP 端口':'TCP 端口',ports,'源端口 → 目的端口'],
         ['大小',size,'示例报文长度'],['报文',detail,summary]]}
   })
-  const lesson={title:source.title,protocols:id.toUpperCase(),overview:source.overview,facts:source.facts,
-    assumptions:'演示数据来自 Protocol Explorer 增强版。加密报文展示解密后的内容，登录凭据已隐藏。',
+  const lesson={title:source.title,protocols:id.toUpperCase(),facts:source.facts.map(([key,value])=>[key,value] as const),
     layers:Array.from(new Set(events.map(event=>event.layer)),id=>({id}))}
   return {actors,events,scene:{title:source.title,actors,events},lesson,stages:source.stages.map(stage),outro:stage(source.outro)}
 }

@@ -4,15 +4,27 @@ export const spec = 'https://www.kannel.org/~tolj/specs/CMPP2/CMPP-2.0.pdf'
 const mobile = '138****1234'
 const service = '106XXXX9527'
 const content = '【云速物流】您的快递已到达幸福小区驿站，取件码为8526，请及时领取。如需送货上门请回复1。'
-const id = '14697000235109155841'
-const report = '14697000235109155842'
-const reply = '14697000235109155843'
+const id = '14494836055766925313'      // 12 月 18 日 10:00:02
+const report = '14494853098197155842'  // 12 月 18 日 10:01:00
+const reply = '14494861344534364163'   // 12 月 18 日 10:01:30
 export const lesson = {
+  entities: [
+    ['SP · 服务提供方', '本例由 CPaaS 短信平台接收企业请求，向中国移动网关提交短信。'],
+    ['ISMG · 移动短信网关', '中国移动用它验证接入方，向短信中心转交短信，并把回执和用户回复送回平台。'],
+    ['SMSC · 短信中心', '存储短信，安排向手机投递，并反馈投递结果。'],
+  ] as const,
+  glossary: [
+    ['MT · 下行短信', '企业经平台向用户手机发送的取件通知。'],
+    ['MO · 上行短信', '用户从手机回复的短信，经运营商送回企业。'],
+    ['扩展码', '服务号码末尾分配给企业的号码段，本例用 9527 识别取件通知所属企业。'],
+  ] as const,
   title:'中国移动',
   protocols:'HTTPS → CMPP 2.0',
-  overview:'云速物流向移动用户发送取件码 8526。跟着这条短信，看平台怎样确认送达，再把用户回复的「1」交给物流系统。',
-  facts:[['接入协议','CMPP 2.0 / TCP'],['业务号码',service],['平台编号','SMS-0001']],
-  assumptions:'单条短短信，示例号码已脱敏。企业接口和扩展码路由为模拟，运营商内部投递已简化。报文展示关键字段的解码值。',
+  englishName: 'China Mobile Peer to Peer',
+  chineseName: '中国移动点对点协议',
+  overview: '短信平台通过 CMPP 接入中国移动网关，提交下行短信，接收投递报告和用户回复。',
+  demo: '平台通过 CMPP 2.0 发送取件码 8526，收到送达报告后，再将用户回复的「1」转交企业。',
+  facts:[['接入协议','CMPP 2.0 / TCP'],['业务号码',service],['平台编号','SMS-0001']] as const,
   layers:['TCP','HTTPS','CMPP','投递'].map(id => ({id})),
 }
 export const mapping = [
@@ -29,11 +41,11 @@ const actors: Actor[] = [
   {id:'用户',name:'移动用户',description:'接收取件码并回复',kind:'user',x:700,y:310},
 ]
 export const stages: Stage[] = [
-  {title:'建立连接',label:'TCP 握手与 CONNECT',text:'平台先与移动网关建立 TCP 连接。三次握手让双方可以可靠传输字节，网关还需要确认接入方是谁。\n平台发送 CONNECT，网关核对企业代码、认证信息和协议版本。登录成功后，多条短信可以共用这条连接。',glossary:[['ISMG','中国移动互联网短信网关，负责接入认证和消息转发。'],['SP','服务提供方。本例由 CPaaS 以接入方身份连接网关。']]},
-  {title:'提交短信',label:'MT · CMPP_SUBMIT',text:'物流系统提交一条取件通知。平台先返回 SMS-0001，随后通过已登录的连接把短信提交给移动网关。\n对照请求与应答：两者的 Sequence_Id 都是 1024。网关受理时另给一个 Msg_Id，稍后靠它认出原短信。',glossary:[['MT','发往手机的下行短信。'],['Result = 0','网关受理成功，此时还不能确定短信已送达。']]},
+  {title:'建立连接',label:'TCP 握手与 CONNECT',text:'平台先与移动网关建立 TCP 连接。三次握手让双方可以可靠传输字节，网关还需要确认接入方是谁。\n平台发送 CONNECT，网关核对企业代码、认证信息和协议版本。登录成功后，多条短信可以共用这条连接。'},
+  {title:'提交短信',label:'MT · CMPP_SUBMIT',text:'物流系统提交一条取件通知。平台先返回 SMS-0001，随后通过已登录的连接把短信提交给移动网关。\n对照请求与应答：两者的 Sequence_Id 都是 1024。网关受理时另给一个 Msg_Id，稍后靠它认出原短信。'},
   {title:'短信投递',label:'ISMG → SMSC → 用户',text:'网关把短信交给短信中心。短信中心负责存储和转发，用户暂时离线时，可按有效期和重试策略再次尝试。\n本例手机成功接收通知。此时短信平台仍在等待运营商的状态报告。终端接收确认也无法说明用户是否读过短信。'},
-  {title:'状态报告',label:'DLR · DELIVER 标志为 1',text:'网关发来 CMPP_DELIVER。标志值为 1，平台按状态报告解析 Msg_Content，用其中的原 Msg_Id 找到 SMS-0001，再向物流系统通知送达。\n外层 Msg_Id 标识本次报告，平台在 DELIVER_RESP 中回填它。打开报文对照这两个编号。',glossary:[['DELIVRD','短信中心报告短信已送达。'],['DLR','投递结果报告，可能是成功、失败或过期等。']]},
-  {title:'用户上行',label:'MO · DELIVER 标志为 0',text:'用户向原服务号码回复「1」。这次网关仍发 CMPP_DELIVER，但标志值为 0，Msg_Content 装的是回复正文。\n平台按目标服务号码及绑定关系找到云速物流。物流系统结合用户号码和待领取包裹，将「1」解释为送货上门。',glossary:[['MO','从手机发出的上行短信。'],['扩展码','本例把服务号码末尾的 9527 分配给云速物流。实际规则由平台和运营商约定。']]},
+  {title:'状态报告',label:'DLR · DELIVER 标志为 1',text:'网关发来 CMPP_DELIVER。标志值为 1，平台按状态报告解析 Msg_Content，用其中的原 Msg_Id 找到 SMS-0001，再向物流系统通知送达。\n外层 Msg_Id 标识本次报告，平台在 DELIVER_RESP 中回填它。打开报文对照这两个编号。'},
+  {title:'用户上行',label:'MO · DELIVER 标志为 0',text:'用户向原服务号码回复「1」。这次网关仍发 CMPP_DELIVER，但标志值为 0，Msg_Content 装的是回复正文。\n平台按目标服务号码及绑定关系找到云速物流。物流系统结合用户号码和待领取包裹，将「1」解释为送货上门。'},
   {title:'连接维护',label:'心跳与会话释放',text:'连接空闲时，平台发送 ACTIVE_TEST，收到应答说明对端仍可响应。正常业务会继续复用连接。\n这里把时间推进到计划停机，演示 TERMINATE 和应答。每发完一条短信都无需重新登录。',glossary:[['心跳超时','按通道约定检测连接，必要时重新建立 TCP 连接并登录。']]},
 ]
 type Fields = NonNullable<Interaction['fields']>

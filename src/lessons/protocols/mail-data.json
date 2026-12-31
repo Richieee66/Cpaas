@@ -561,7 +561,7 @@
         "name": "MAIL FROM (SIZE=1316), RCPT TO, DATA",
         "time": "0.467s",
         "size": "162 B",
-        "detail": "MAIL FROM:<alice@example.com>\nRCPT TO:<bob@example.org>\nDATA",
+        "detail": "MAIL FROM:<alice@example.com> SIZE=1316\nRCPT TO:<bob@example.org>\nDATA",
         "ports": "41522 → 25"
       },
       {

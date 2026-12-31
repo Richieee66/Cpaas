@@ -2,10 +2,24 @@ import type { Actor, Interaction, Stage } from '../../engine/types'
 
 export const spec = 'https://www.rfc-editor.org/rfc/rfc1034'
 export const lesson = {
+  entities: [
+    ['DNS 解析器', '代客户端逐级查询域名，缓存结果并返回 IP 地址。'],
+    ['根服务器', '告诉解析器应向哪些服务器查询 .com 域名。'],
+    ['.com 顶级域服务器', '指出负责 example.com 的权威服务器。'],
+    ['权威服务器', '维护 example.com 的域名记录，本次返回 www.example.com 的 IPv4 地址。'],
+  ] as const,
+  glossary: [
+    ['递归查询', '客户端委托解析器查出最终结果。'],
+    ['迭代查询', '解析器根据每次收到的指引，继续询问下一台服务器。'],
+    ['A 记录', '把主机名映射到 IPv4 地址。'],
+    ['TTL · 缓存有效期', '规定解析结果可以在缓存中保留多少秒。'],
+  ] as const,
   title:'域名系统', protocols:'DNS · UDP / 53',
-  overview:'输入 www.example.com 后，电脑如何找到服务器地址？跟随一次没有缓存的查询，看看递归解析器怎样逐级找到答案。',
-  facts:[['层','应用层（第 7 层）'],['端口','53，UDP（数据大时用 TCP）'],['转换','把名字转换为 IP 地址'],['层级','根 → 顶级域 → 权威'],['缓存','在每条记录的 TTL 期间'],['定义于','RFC 1034, RFC 1035']],
-  assumptions:'参考 Protocol Explorer 的教学示例，地址、时刻和包长为模拟数据。本例使用 UDP，未请求 DNSSEC。',
+  englishName: 'Domain Name System',
+  chineseName: '域名系统',
+  overview: 'DNS 通过分层的域名服务器提供记录查询。递归解析器替客户端查找答案，并按记录的有效期缓存结果。',
+  demo: '缓存未命中时，解析器通过 UDP 依次询问根、.com 和 example.com 的权威服务器，向客户端返回 www.example.com 的示例地址 203.0.113.10。',
+  facts:[['层','应用层（第 7 层）'],['端口','UDP / TCP 53'],['转换','把名字转换为 IP 地址'],['层级','根 → 顶级域 → 权威'],['缓存','在每条记录的 TTL 期间'],['定义于','RFC 1034, RFC 1035']] as const,
   layers:['查询','引荐','回答'].map(id=>({id})),
 }
 export const stages:Stage[] = [
@@ -51,9 +65,11 @@ function packet(stage:number,from:number,to:number,ms:number,bytes:number,title:
   if(referral){
     const root=peer===1
     const domain=root?'com.':'example.com.'
-    const ns=domain+' NS '+(root?'a.gtld-servers.net …':'ns1.example.com')
+    const ns = root
+      ? 'com. NS a.gtld-servers.net …'
+      : 'example.com. NS ns1.example.com\nexample.com. NS ns2.example.com'
     name='引荐：'+domain+' NS ×'+(root?13:2)+'（含胶水记录）'
-    detail='没有回答：去问 '+(root?'.com':'example.com')+'\n'+ns
+    detail = root ? '没有回答：去问 .com\n' + ns : '转向 example.com\n权威服务器 × 2'
     fields.push(['Authority',ns,'NS · TTL 172800 秒'],['Additional',root?'13 A + 13 AAAA':'ns1.example.com 198.51.100.53 · ns2.example.com 198.51.100.54','胶水记录'])
   }else if(reply){
     name=from===4?'响应 A '+answer+'（权威）':'Standard query response A '+answer

@@ -2,11 +2,23 @@ import type { Actor, Interaction, Stage } from '../../engine/types'
 export { spec } from '../protocols/smpp'
 
 export const lesson = {
+  entities: [
+    ['CPaaS · 短信平台', '核验企业资料，处理发送方名称报备，再为验证码选择通道。'],
+    ['本地通道供应商', '协助完成当地报备，将短信提交给英国运营商并回传投递结果。'],
+    ['SMSC · 短信中心', '当地运营商接收、存储短信并安排投递的节点。'],
+    ['MSC · 移动交换中心', '本例中负责联系用户所在网络，通过基站把短信送到手机。'],
+  ] as const,
+  glossary: [
+    ['KYB · 企业认证', '核实企业的注册信息和业务资料。'],
+    ['Sender · 发送方名称', '用户在短信发件人位置看到的名称，本例使用已报备的 EXAMPLE。'],
+    ['本地通道', '通过目的地市场的本地供应商接入运营商，需满足当地报备要求。'],
+  ] as const,
   title: '本地通道',
   protocols: 'HTTPS → SMPP → 英国运营商',
-  overview: '企业希望英国用户收到验证码时看到 EXAMPLE。先完成企业认证和发送方名称报备，再跟踪这条短信从提交到送达的全过程。',
-  facts: [['目的地', '英国 +44'], ['Sender', 'EXAMPLE'], ['业务场景', '登录验证码']],
-  assumptions: '示例采用自主注册 Sender 和本地通道。报备材料及审核流程以目的地和供应商要求为准。号码、接口和编号均为教学示例。',
+  englishName: 'International SMS',
+  overview: '企业通过 CPaaS 向境外号码发送短信。可用的发送方名称和通道取决于目的地与供应商要求。',
+  demo: '企业完成认证，为英国本地通道报备 Sender「EXAMPLE」，再发送登录验证码并接收送达回执。',
+  facts: [['目的地', '英国 +44'], ['Sender', 'EXAMPLE'], ['业务场景', '登录验证码']] as const,
   layers: ['配置','平台处理','HTTPS','SMPP','运营商网络','投递'].map(id => ({ id })),
 }
 const actors: Actor[] = [
@@ -31,8 +43,16 @@ type Fields = NonNullable<Interaction['fields']>
 function send(stage:number, layer:string, from:number, to:number, name:string, title:string, summary:string, fields:Fields=[], response=false, durationMs=1950):Interaction {
   return {stage,layer,from,to,name,title,summary,fields,durationMs,status:title,packetKind:response?'response':'message'}
 }
-function check(stage:number, name:string, title:string, summary:string, duration=3900) {
-  return send(stage,'平台处理',1,1,name,title,summary,[],false,duration)
+const checks = {
+  KYB: ['企业信息核实', '资质核验通过', '业务用途确认'],
+  '通道类型': ['国际通道查授权', '核对本地资质', '选择本地通道'],
+  'API 鉴权': ['账号鉴权通过', '请求时间有效', '出口 IP 已授权'],
+  '国际号码校验': ['号码格式正确', '英国号码 +44', '账号归属匹配', 'Sender 已报备'],
+  '国际发送检查': ['内容审核通过', '黑名单未命中', '频率正常', '余额充足'],
+  '本地线路匹配': ['匹配英国线路', '线路 B 未开通', '线路 A 已开通', '选用线路 A'],
+}
+function check(stage:number, name:keyof typeof checks, title:string, summary:string, duration=3900) {
+  return { ...send(stage,'平台处理',1,1,name,title,summary,[],false,duration), processingLabels: checks[name] }
 }
 const body = 'Your verification code is 8526.'
 const sender: Fields = [['Sender','EXAMPLE','企业申请的发送方名称'],['目的地','英国','本例报备范围']]

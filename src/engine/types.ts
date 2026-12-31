@@ -24,6 +24,7 @@ export interface SceneEvent {
   via?: readonly Point[]
   name: string
   title?: string
+  processingLabels?: readonly string[]
   afterNotes?: { actor:number; labels:readonly string[]; intervalMs:number }
   note?: { actor:number; text:string; atStart?:boolean }
   temporaryLink?: boolean

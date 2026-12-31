@@ -2,11 +2,23 @@ import type { Actor, Interaction, Stage } from '../../engine/types'
 
 export const spec = 'https://www.postman.com/meta/whatsapp-business-platform/documentation/du6gzjv/embedded-signup'
 export const lesson = {
+  entities: [
+    ['BSP · WhatsApp 业务服务商', '本例由 CPaaS 协助企业开通服务、注册号码并转交发送请求。'],
+    ['WhatsApp · Meta 消息平台', '通过 Cloud API 接收请求，审核消息模板并向收件人投递消息。'],
+    ['WhatsApp App', '买家使用的应用，接收订单通知并返回送达信息。'],
+  ] as const,
+  glossary: [
+    ['WABA · WhatsApp 商业账号', '管理企业的业务号码和消息模板。'],
+    ['Sender · 发件号码', '企业注册后用来向买家发送消息的 WhatsApp 号码。'],
+    ['嵌入式注册', '企业从服务商页面进入 Meta 授权流程，关联商业账号并授权服务商接入。'],
+    ['消息模板', '企业事先提交审核的消息格式，发送时填入订单号等变量。'],
+  ] as const,
   title:'WhatsApp Business',
   protocols:'Embedded Signup · Cloud API · Webhook',
-  overview:'企业通过 CPaaS 开通 WhatsApp，使用已注册的 Sender 向英国买家发送订单 #9527 的发货通知。',
-  facts:[['服务商','CPaaS（BSP）'],['Sender','Example Store'],['模板','Utility · 发货通知']],
-  assumptions:'示例采用新业务号码，买家已同意接收物流通知，当前处于 24 小时客服窗口外。企业接口、号码及编号均为示例。',
+  englishName: 'WhatsApp Business Platform',
+  overview: '企业通过服务商接入 WhatsApp，使用已注册的业务号码向用户发送消息。',
+  demo: '企业完成嵌入式注册、Sender 注册和模板审核。买家已同意接收通知，企业在客服窗口外用模板发送订单 #9527 的发货通知，随后收到送达和已读状态。',
+  facts:[['服务商','CPaaS（BSP）'],['显示名称','Example Store'],['模板','Utility · 发货通知']] as const,
   layers:['配置','API','事件','Webhook'].map(id=>({id})),
 }
 
@@ -52,7 +64,7 @@ export const events:Interaction[] = [
   step(2,'配置',2,1,'Phone Number ID','返回授权结果','注册流程完成后，BSP 获得授权并关联企业资产。',[['WABA ID','100000001','企业账户'],['Phone Number ID','10001','发送号码标识']]),
   step(2,'API',1,2,'register','注册 Sender','BSP 将已验证的企业号码注册到 Cloud API 并配置两步验证。'),
   {...step(2,'API',2,1,'注册成功','Sender 注册成功','Meta 确认该号码已注册到 Cloud API。'),packetKind:'response'},
-  step(2,'配置',1,2,'subscribed_apps','订阅消息事件','BSP 为 WABA 订阅回调，并按双方约定完成计费配置。'),
+  step(2,'配置',1,2,'subscribed_apps','订阅消息事件','BSP 将应用订阅到该 WABA，以便通过 Webhook 接收用户消息和发送状态。'),
   step(2,'配置',1,0,'Example Store','Sender 已绑定','企业可以在 CPaaS 中使用这个发送身份。'),
   step(3,'配置',0,1,'order_shipped','创建发货模板','企业选择实用通知模板，预留一个订单号变量。',[['category','UTILITY','实用通知'],['body','Your order #{{1}} has shipped.','订单号待填入']]),
   step(3,'API',1,2,'message_templates','提交 Meta 审核','BSP 向该企业的 WABA 提交英文模板和示例内容。'),

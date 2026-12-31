@@ -1,7 +1,7 @@
 import { mailCourse } from './mail'
 
 export const spec='https://www.rfc-editor.org/rfc/rfc9051'
-export const {actors,events,scene,lesson,stages,outro}=mailCourse('imap',[
+export const {actors,events,scene,lesson: baseLesson,stages,outro}=mailCourse('imap',[
   ["发起 TCP 连接","向端口 993 发送连接请求。"],
   ["服务端确认连接请求","服务端确认收到 SYN，同时发出自己的 SYN。"],
   ["完成三次握手","发起方确认服务端的初始序列号。"],
@@ -21,3 +21,20 @@ export const {actors,events,scene,lesson,stages,outro}=mailCourse('imap',[
   ["请求结束等待","客户端结束当前的 IDLE 命令。"],
   ["确认退出等待","a4 已完成，连接仍可继续使用。"]
 ])
+
+export const lesson = {
+  ...baseLesson,
+  englishName: 'Internet Message Access Protocol',
+  chineseName: '互联网邮件访问协议',
+  overview: 'IMAP 让邮件客户端访问服务器上的邮箱，在不同设备之间同步邮件和已读标记。',
+  demo: '客户端使用 IMAP4rev1，通过 993 端口登录，打开收件箱，读取第 2 封邮件并同步已读标记，再通过 IDLE 等待新邮件通知。',
+  entities: [
+    ['邮件客户端', '向服务器请求邮件内容，同步已读标记并监听新邮件。'],
+    ['imap.example.org · 邮箱服务器', '保存邮件和文件夹状态，把变化通知在线的客户端。'],
+  ] as const,
+  glossary: [
+    ['邮件序号', '表示邮件在当前文件夹中的位置，前面的邮件被移除后序号可能改变。'],
+    ['已读标记', '保存在服务器上的阅读状态，同一邮箱的其他设备也能同步。'],
+    ['IDLE · 空闲监听', '客户端保持连接，等待服务器主动通知邮箱变化。'],
+  ] as const,
+}

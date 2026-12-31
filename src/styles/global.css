@@ -110,8 +110,6 @@ nav { padding: 7px 23px 12px 37px }
 /* SVG canvas and shared timeline */
 .diagram { position: relative }
 .canvas { position: absolute; inset: 0; overflow: hidden }
-.sms-check { font-variant-numeric: tabular-nums; font-weight: 600 }
-@media (prefers-reduced-motion: reduce) { .sms-check .moving-point { display:none } }
 .sequence-row .internal { background: transparent; height: 24px; top: 7px }
 .sequence-row .internal::after { display:none }
 .sequence-row .internal code { white-space:nowrap; border:1px solid var(--line) }
@@ -156,8 +154,6 @@ nav { padding: 7px 23px 12px 37px }
 .facts div { display: grid; grid-template-columns: 90px 1fr; gap: 7px; border-top: 1px solid var(--soft-line); padding: 9px 0; line-height: 1.5 }
 dt { font-weight: 700 }
 dd { margin: 0; overflow-wrap: anywhere }
-.assumptions { margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--soft-line) }
-.assumptions p { color: var(--muted); margin-top: 6px }
 .event-detail { margin-top: 22px; padding-top: 15px; border-top: 1px solid var(--soft-line) }
 .event-detail h4 { font-size: 15px; line-height: 1.7; margin: 8px 0; font-weight: 800 }
 .overview-link { display: flex; align-items: center; gap: 4px; background: none; border: 1px solid var(--line); padding: 4px 6px; font-size: 9px }
@@ -270,3 +266,19 @@ dialog p { font-size: 12px; line-height: 1.9 }
   table { font-size:12.5px }
   th { font-size:11.5px }
 }
+
+.course-overview .overview-name { color: var(--muted); overflow-wrap: anywhere }
+.course-overview .overview-cn { font-weight: 700 }
+.course-overview .overview-intro { margin-top: 8px }
+.course-overview h4, .overview-glossary summary { font-size: 14px; font-weight: 800; line-height: 20px }
+.course-overview h4 { margin: 13px 0 5px }
+.course-overview .facts { margin: 0; border-bottom: 1px solid var(--soft-line) }
+.course-overview .facts div { padding: 5px 0; grid-template-columns: 78px minmax(0, 1fr) }
+.course-overview .facts dd { overflow-wrap: anywhere }
+.overview-glossary { margin-top: 12px; border-top: 1px solid var(--soft-line); padding-top: 10px; font-size: 12px }
+.overview-glossary dt { font-weight: 800 }
+.overview-glossary dd { color: var(--text); line-height: 1.6 }
+
+.details-body .glossary h4 { font-size: 13px; margin: 16px 0 4px; color: var(--muted) }
+.details-body .glossary h4 + dl { margin: 0 }
+.details-body .glossary dl + h4 { border-top: 1px solid var(--soft-line); padding-top: 12px }

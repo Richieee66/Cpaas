@@ -30,6 +30,21 @@ function stage(s:typeof data.outro):Stage {
 export const stages=data.stages.map(stage)
 export const outro=stage(data.outro)
 export const scene={title:data.title,actors,events}
-export const lesson={title:data.title,protocols:'SIP / SDP / RTP',overview:data.overview,facts:data.facts,
-  assumptions:'示例通过 UDP 传输，SIP 服务器同时中继双方的 RTP 语音。',
+export const lesson={
+  entities: [
+    ['Alice · 主叫终端', '向 SIP 服务器登记联系地址，再发起呼叫。'],
+    ['SIP 服务器', '接收注册并转发呼叫信令。本例把语音中继也画在这个节点上。'],
+    ['Bob · 被叫终端', '接收呼叫邀请，接听后与主叫终端交换语音。'],
+  ] as const,
+  glossary: [
+    ['SIP · 会话初始协议', '负责建立、修改和结束通话。'],
+    ['SDP · 会话描述协议', '描述音频编码、接收地址和端口，供双方协商媒体参数。'],
+    ['RTP · 实时传输协议', '通话期间传送带序号和时间戳的语音数据。'],
+  ] as const,
+  title:data.title,protocols:'SIP / SDP / RTP',
+  englishName: 'Session Initiation Protocol',
+  chineseName: '会话初始协议',
+  overview: 'SIP 负责建立、修改和结束会话。通话双方通过 SDP 协商媒体参数，用 RTP 传送语音。',
+  demo: 'Alice 注册后呼叫 Bob。双方通过 UDP 交换 SIP 信令，本例由服务器中继 RTP 语音，最后由 Bob 挂断。',
+  facts:data.facts.map(([key,value])=>[key,value] as const),
   layers:Array.from(new Set(events.map(e=>e.layer)),id=>({id}))}

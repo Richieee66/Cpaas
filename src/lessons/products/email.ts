@@ -7,10 +7,24 @@ const recipient='bob@example.org'
 const subject='Your order #9527 has shipped'
 const messageId='MAIL-10001'
 export const lesson={
+  entities: [
+    ['CPaaS · 邮件业务平台', '登记发信域名，提供配置记录，接收企业的发送请求并回传结果。'],
+    ['Amazon SES · 发件服务', '验证发信域名，为邮件签名并投递到收件服务器。'],
+    ['DNS · 域名服务', '提供发件域的签名验证记录和收件域的邮件路由信息。'],
+    ['MX · 收件服务器', '接收 Amazon SES 投递的邮件，检查签名并安排入箱。'],
+  ] as const,
+  glossary: [
+    ['DKIM · 域名密钥识别邮件', '发件服务用私钥签名，收件方通过 DNS 找到公钥，核验签名覆盖的内容。'],
+    ['CNAME · 别名记录', '本例将企业域名下的三个 DKIM 记录名分别指向发件服务提供的目标域名。'],
+    ['MX 记录', '指出哪些服务器负责接收该域名的邮件。'],
+    ['SMTP · 简单邮件传输协议', '发件服务通过它把邮件交给收件服务器。'],
+    ['IMAP · 互联网消息访问协议', '收件人的客户端通过它同步服务器上的邮件。'],
+  ] as const,
   title:'邮件发送', protocols:'HTTPS · DNS · SMTP · IMAP · Webhook',
-  overview:'企业用自己的域名发送订单发货通知。跟随一封邮件，看看域名如何验证、收件服务器如何找到，以及企业最终能确认什么。',
-  facts:[['发件人',sender],['收件人',recipient],['主题',subject],['通道','Amazon SES']],
-  assumptions:'企业已有域名，邮件产品已开通。发送时假设发件人、接口授权、回调地址和生产权限均已就绪。DNS 节点合并展示管理与解析，邮箱客户端已连接。接口与数据均为教学示例。',
+  englishName: 'Email Delivery',
+  overview: '企业通过邮件平台验证发信域名，提交邮件并跟踪收件服务器的接收结果。',
+  demo: '企业为已有域名配置三条 DKIM 记录，通过 Amazon SES 发送订单通知。观察收件服务器接收邮件、用户邮箱同步及企业收到投递回执的过程。',
+  facts:[['发件人',sender],['收件人',recipient],['主题',subject],['通道','Amazon SES']] as const,
   layers:['配置','DNS','HTTPS','SMTP','IMAP','Webhook'].map(id=>({id})),
 }
 export const stages:Stage[]=[
@@ -63,8 +77,10 @@ export const events:Interaction[]=[
   step(4,mx,ses,'SMTP','250-STARTTLS','声明支持加密','250-STARTTLS','收件服务器支持在当前连接上升级 TLS。'),
   step(4,ses,mx,'SMTP','STARTTLS','请求加密连接','STARTTLS','请求使用 TLS 传输邮件。'),
   step(4,mx,ses,'SMTP','220 Ready','同意升级连接','220 Ready to start TLS','双方随后完成 TLS 握手。'),
-  step(4,ses,mx,'SMTP','EHLO · MAIL FROM · RCPT TO · DATA','提交邮件信封','MAIL FROM:<bounce@ses.example>\nRCPT TO:<bob@example.org>','加密后重新问候，确认支持流水线，再指定信封地址并请求发送内容。'),
-  step(4,mx,ses,'SMTP','250 · 250 · 354','允许传送正文','354 End data with <CRLF>.<CRLF>','收件服务器接受信封并等待邮件内容。'),
+  step(4,ses,mx,'SMTP','EHLO','加密后重新问候','EHLO ses.example','TLS 握手完成后，SES 重新查询收件服务器支持的扩展。'),
+  step(4,mx,ses,'SMTP','250 PIPELINING','确认支持流水线','250-mx.example.org\n250 PIPELINING','收件服务器允许 SES 连续发送多条命令，再依次读取应答。'),
+  step(4,ses,mx,'SMTP','MAIL FROM · RCPT TO · DATA','提交邮件信封','MAIL FROM:<bounce@ses.example>\nRCPT TO:<'+recipient+'>\nDATA','SES 连续提交信封发件人、收件人和传送正文的请求。'),
+  step(4,mx,ses,'SMTP','250 · 250 · 354','允许传送正文','250 OK\n250 OK\n354 End data with <CRLF>.<CRLF>','前两个应答确认信封地址，354 表示可以开始传送邮件内容。'),
   step(4,ses,mx,'SMTP','MESSAGE · DKIM-Signature','发送已签名邮件','DKIM: '+domain+'\n'+subject,'签名中的域名和选择器用于查找验证公钥。'),
   step(4,mx,dns,'DNS','DKIM / SPF / DMARC','查询发信验证记录','DKIM · SPF · DMARC','收件方查询 DKIM 公钥、信封发件域的 SPF 和发件域策略。这里合并演示各项查询。'),
   step(4,dns,mx,'DNS','TXT · DKIM 公钥及策略','返回公钥和策略','DKIM key · SPF · DMARC','收件方用公钥验证邮件签名，并检查发件人身份是否对齐。'),

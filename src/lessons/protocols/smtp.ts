@@ -1,7 +1,7 @@
 import { mailCourse } from './mail'
 
 export const spec='https://www.rfc-editor.org/rfc/rfc5321'
-export const {actors,events,scene,lesson,stages,outro}=mailCourse('smtp',[
+export const {actors,events,scene,lesson: baseLesson,stages,outro}=mailCourse('smtp',[
   ["发起 TCP 连接","向端口 465 发送连接请求。"],
   ["服务端确认连接请求","服务端确认收到 SYN，同时发出自己的 SYN。"],
   ["完成三次握手","发起方确认服务端的初始序列号。"],
@@ -39,3 +39,22 @@ export const {actors,events,scene,lesson,stages,outro}=mailCourse('smtp',[
   ["发送邮件头和正文","最后一行只有一个点，表示邮件内容结束。"],
   ["收件服务器已接收","本例中邮件随后进入 Bob 的邮箱。"]
 ])
+
+export const lesson = {
+  ...baseLesson,
+  englishName: 'Simple Mail Transfer Protocol',
+  chineseName: '简单邮件传输协议',
+  overview: 'SMTP 用于向发件服务器提交邮件，也用于在邮件服务器之间转发邮件。',
+  demo: 'Alice 通过 465 端口提交邮件。发件服务器查找 Bob 所在域的 MX 记录，在 25 端口通过 STARTTLS 升级连接，直到收件服务器确认接收。',
+  entities: [
+    ['邮件客户端', '将用户写好的邮件提交给发件服务器。'],
+    ['smtp.example.com · 发件服务器', '验证发件人身份，查询收件域的邮件服务器并转发邮件。'],
+    ['DNS 解析器', '先查收件域的 MX 记录，再查目标服务器的 IP 地址。'],
+    ['mx.example.org · 收件服务器', '接收发件服务器转来的邮件，交给收件人的邮箱。'],
+  ] as const,
+  glossary: [
+    ['邮件信封', '指定实际投递使用的发件地址和收件地址，可能与正文上方显示的地址不同。'],
+    ['MX · 邮件交换记录', '列出负责接收某个域名邮件的服务器及其优先级。'],
+    ['STARTTLS · 加密升级', '让两台邮件服务器在已有连接上协商 TLS 加密。'],
+  ] as const,
+}

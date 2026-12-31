@@ -3,11 +3,23 @@ import type { Actor, Interaction, Stage } from '../../engine/types'
 export const spec = 'https://developers.facebook.com/documentation/business-messaging/whatsapp/webhooks/overview'
 
 export const lesson = {
+  entities: [
+    ['企业回调接口', '商家的客服系统通过这个地址接收订单通知的进度和买家回复。'],
+    ['CPaaS · 消息平台', '把企业订单与 WhatsApp 消息编号关联，将回调转给对应商家。'],
+    ['WhatsApp Cloud API', 'Meta 提供的消息接口，接收发送请求并向平台推送消息进度和买家回复。'],
+  ] as const,
+  glossary: [
+    ['回调地址', '接收方事先登记的网址，发送方有新消息时向这里发起 HTTP 请求。'],
+    ['验签', '接收方用约定的密钥核对请求签名，确认来源和内容完整性。'],
+    ['幂等处理', '同一次通知即使重复到达，客服系统也只创建一条记录。'],
+  ] as const,
   title: 'WhatsApp',
   protocols: 'Cloud API · Webhook',
-  overview: '中国商家向英国买家发送订单 #9527 的发货通知。商家怎样知道买家读过消息？买家回复后，客服又怎样收到？沿着同一笔订单，跟踪两层 HTTPS 回调。',
-  assumptions: '企业已授权 CPaaS 使用业务号码，发货模板已审核通过。企业接口为教学示例，手机侧只演示业务动作。所有数据均为模拟。',
-  facts: [['主动发送','Cloud API'],['第一层回调','Meta → CPaaS'],['第二层回调','CPaaS → 企业']],
+  englishName: 'Webhook',
+  chineseName: '基于 HTTP 的事件通知',
+  overview: '服务端在事件发生时主动请求预先配置的回调地址，让接收方及时获得更新。',
+  demo: '跟踪订单 #9527 的发货通知，观察 Meta 和 CPaaS 如何逐层回传状态与买家回复，以及回调超时后的重试。',
+  facts: [['主动发送','Cloud API'],['第一层回调','Meta → CPaaS'],['第二层回调','CPaaS → 企业']] as const,
   layers: ['配置','API','Webhook','事件'].map(id => ({id})),
 }
 const actors: Actor[] = [
@@ -17,11 +29,11 @@ const actors: Actor[] = [
   {id:'用户',name:'英国买家',kind:'user',description:'阅读发货通知并回复',x:690,y:170},
 ]
 export const stages: Stage[] = [
-  {title:'注册与订阅',label:'回调地址与 WABA',text:'买家联系的是商家的 WhatsApp 号码，Meta 怎么知道该通知哪台服务器？CPaaS 先登记公开的 HTTPS 回调地址。Meta 发起 GET 验证，平台核对令牌后原样返回挑战值。\n接下来，管理员选择 messages 字段，并把应用订阅到商家的 WhatsApp 商业账号。这样，用户来信和发送状态都会发到这个地址。',glossary:[['WABA','企业的 WhatsApp 商业账号，可关联多个业务号码。'],['Verify Token','配置时约定的验证字符串。日常 POST 使用应用密钥验签。']]},
-  {title:'提交消息',label:'订单 #9527 · Cloud API',text:'订单 #9527 发货后，商家把买家号码和订单号提交给 CPaaS。平台选用商家的业务号码，把订单号填进已审核的模板，再调用 Meta 的 Cloud API。\nMeta 受理后返回 wamid.ABC123。平台把它与企业拿到的 MSG10001 关联起来。稍后收到回调时，就能查到这条通知属于哪笔订单。',glossary:[['Phone Number ID','发送接口路径中的 10001 标识商家的业务号码。请求体里的 to 指向买家。'],['wamid','WhatsApp 给消息分配的标识。拿到编号时，消息可能还没送达。']]},
-  {title:'状态回调',label:'发送 → 送达 → 已读',text:'看 Meta 两侧的箭头。绿色信封向买家移动时，蓝色回调把 sent 通知传给平台。消息投递无需等待回调确认。买家设备收到消息后，Meta 才会通知 delivered。两条链路的相对速度仅作示意。\n注意两次 200 OK。第一次由平台回复 Meta，第二次由商家回复平台。它们各自确认收到了一次通知。买家是否已读，要看回调中的 read。',glossary:[['statuses','发送状态数组。id 指向原消息，status 表示进度。'],['200 OK','接收服务器确认本次请求成功，不能据此判断买家是否已读。'],['已读回执','这里演示能收到已读通知的情况。没有 read 时保留最后已知状态。']]},
-  {title:'接收用户消息',label:'买家回复 → 企业客服',text:'买家引用发货通知，问订单什么时候到。Meta 通过同一个回调地址推送消息。此时要读的是 messages 数组里的正文和发送者信息。\nCPaaS 根据企业账号和业务号码找到商家，再用引用的原消息 ID 找到订单 #9527。客服收到咨询时，就能看到买家在问哪笔订单。',glossary:[['messages.id','这条咨询有自己的编号 wamid.XYZ789，可用于识别重复投递。'],['context.id','当用户引用原消息时，这个字段指向被引用的消息。本例为 wamid.ABC123。']]},
-  {title:'失败与重试',label:'响应丢失、去重与乱序',text:'重演同一条咨询。CPaaS 已经保存了消息，返回的 200 OK 却在途中丢失。Meta 等不到确认，会再次投递。平台核对业务号码和消息 ID 后，只返回确认，客服仍只看到一条咨询。\n状态通知也可能迟到。若已收到 read，随后才收到早先的 delivered，平台会记录这次回调，同时保留已读状态。',glossary:[['退避','Meta 在投递失败或响应非 200 时逐渐降低重试频率，最长重试 7 天。'],['幂等','同一事件多次投递，只产生一次业务效果。'],['两层重试','如果仅企业端失败，CPaaS 按企业接口约定重试，已确认的 Meta 回调不受影响。']]},
+  {title:'注册与订阅',label:'回调地址与 WABA',text:'买家联系的是商家的 WhatsApp 号码，Meta 怎么知道该通知哪台服务器？CPaaS 先登记公开的 HTTPS 回调地址。Meta 发起 GET 验证，平台核对令牌后原样返回挑战值。\n接下来，管理员选择 messages 字段，并把应用订阅到商家的 WhatsApp 商业账号。这样，用户来信和发送状态都会发到这个地址。',glossary:[['WABA','企业的 WhatsApp 商业账号，可关联多个业务号码。'],['回调地址验证','首次配置时，平台核对预先约定的验证字符串。后续通知通过应用密钥验签。']]},
+  {title:'提交消息',label:'订单 #9527 · Cloud API',text:'订单 #9527 发货后，商家把买家号码和订单号提交给 CPaaS。平台选用商家的业务号码，把订单号填进已审核的模板，再调用 Meta 的 Cloud API。\nMeta 受理后返回 wamid.ABC123。平台把它与企业拿到的 MSG10001 关联起来。稍后收到回调时，就能查到这条通知属于哪笔订单。'},
+  {title:'状态回调',label:'发送 → 送达 → 已读',text:'看 Meta 两侧的箭头。绿色信封向买家移动时，蓝色回调把 sent 通知传给平台。消息投递无需等待回调确认。买家设备收到消息后，Meta 才会通知 delivered。两条链路的相对速度仅作示意。\n注意两次 200 OK。第一次由平台回复 Meta，第二次由商家回复平台。它们各自确认收到了一次通知。买家是否已读，要看回调中的 read。'},
+  {title:'接收用户消息',label:'买家回复 → 企业客服',text:'买家引用发货通知，问订单什么时候到。Meta 通过同一个回调地址推送消息。此时要读的是 messages 数组里的正文和发送者信息。\nCPaaS 根据企业账号和业务号码找到商家，再用引用的原消息 ID 找到订单 #9527。客服收到咨询时，就能看到买家在问哪笔订单。',glossary:[['引用回复','用户引用发货通知提问时，平台用原消息编号找到对应的订单。回复本身有独立编号，用于识别重复推送。']]},
+  {title:'失败与重试',label:'响应丢失、去重与乱序',text:'重演同一条咨询。CPaaS 已经保存了消息，返回的 200 OK 却在途中丢失。Meta 等不到确认，会再次投递。平台核对业务号码和消息 ID 后，只返回确认，客服仍只看到一条咨询。\n状态通知也可能迟到。若已收到 read，随后才收到早先的 delivered，平台会记录这次回调，同时保留已读状态。', glossary: [['两层重试', '企业接口失败时，CPaaS 只重试发给企业的通知，已向 Meta 确认的回调不受影响。']]},
 ]
 function step(stage: number, layer: Interaction['layer'], from: number, to: number,
   name: string, title: string, summary: string, status: string, fields: Interaction['fields'],

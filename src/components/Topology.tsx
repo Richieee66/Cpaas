@@ -1,6 +1,5 @@
 import { sceneMotion, type Transition } from '../engine/sceneTimeline'
 import { Inbox, MailServer } from './MailDevices'
-import { PlatformCheck } from './PlatformCheck'
 import { networkFrame, width, height } from '../engine/camera'
 import { route, routePath } from '../engine/routes'
 import { DnsLayout } from './DnsTopology'
@@ -78,9 +77,6 @@ function SceneLayout({ scene, cursor, progress, transition }: TopologyProps) {
   const { actors, events, regions } = scene
   const current = events[cursor]
   const prior = events[cursor - 1]
-  const internal = current?.layer === '平台处理'
-  const processor = actors[internal ? current.from : prior?.from ?? 0]
-  const exiting = !internal && prior?.layer === '平台处理'
   const canvas=useRef<SVGSVGElement>(null)
   const motion=sceneMotion(transition)
   const {regionMembers, links, layers, received, steps} = useMemo(()=>prepareScene(scene),[scene])
@@ -91,13 +87,11 @@ function SceneLayout({ scene, cursor, progress, transition }: TopologyProps) {
       const viewport=svg.getBoundingClientRect()
       const boxes=actors.map((actor,i)=>{
         const b=svg.querySelector<SVGGElement>('[data-device="'+i+'"]')?.getBBox()
-        const extra=events.some(e=>e.afterNotes?.actor===i) ? 130 : events.some(e=>e.note?.actor===i) ? 72 : 0
+        const extra=events.some(e=>e.afterNotes?.actor===i || (e.processingLabels && e.from===i)) ? 130 : events.some(e=>e.note?.actor===i) ? 72 : 0
         return new DOMRect(actor.x+(b?.x??-59),actor.y+(b?.y??-25),(b?.width||118)+extra,b?.height||50)
       })
       function frame(indices?:number[]){
         const rects=indices ? indices.map(i=>boxes[i]) : boxes.slice()
-        if(events.some(e=>e.layer==='平台处理' && (!indices || indices.includes(e.from))))
-          rects.push(new DOMRect(95,64,590,131))
         regions?.forEach((r,i)=>{
           if(!indices || regionMembers?.[i].some(id=>indices.includes(id)))
             rects.push(new DOMRect(r.x,r.y,r.width,r.height))
@@ -136,18 +130,19 @@ function SceneLayout({ scene, cursor, progress, transition }: TopologyProps) {
     if(opacity>0) notes.set(note.actor,{text:note.text,opacity})
   }
   const after=current?.afterNotes
-  if(after && transition && transition.noteMs>=0){
-    const tick=transition.noteMs/after.intervalMs
-    const text=after.labels[Math.floor(tick)]
+  const labels=current?.processingLabels ?? after?.labels
+  const tick=after && transition ? transition.noteMs/after.intervalMs : progress*(labels?.length ?? 0)
+  if(labels && !motion.moving && tick>=0){
+    const text=labels[Math.floor(tick)]
     const phase=tick%1
     const opacity=smooth(ramp(phase,[0,.14]))*(1-smooth(ramp(phase,[.78,.98])))
-    if(text && opacity>0) notes.set(after.actor,{text,opacity})
+    if(text && opacity>0) notes.set(after?.actor ?? current.from,{text,opacity})
   }
   const delivery = current?.delivery
   const parcel = steps[cursor]?.parcel
   const fraction = delivery ? mix(delivery.start, delivery.end,
     delivery.arrival ? ramp(progress, [0, timeline.arrival[0]]) : progress) : 0
-  const activeRoute = current && current.from!==current.to && !motion.moving && !internal && !delivery?.arrival && steps[cursor].line
+  const activeRoute = current && current.from!==current.to && !motion.moving && !delivery?.arrival && steps[cursor].line
 
 
   return <svg ref={canvas} className="network-scene" viewBox={view || "0 0 780 520"} role="img" aria-label="协议交互演示">
@@ -278,9 +273,6 @@ function SceneLayout({ scene, cursor, progress, transition }: TopologyProps) {
     {current && activeRoute && <PacketMotion event={current} progress={progress}
       path={activeRoute.legs}/>}
 
-    {!motion.moving && (internal || exiting) && <PlatformCheck step={internal ? current.name : prior.name}
-      progress={internal ? progress : 1} previous={prior?.layer === '平台处理' ? prior.name : undefined}
-      focus={focus} exiting={exiting}
-      x={processor.x} y={processor.y-56}/>}
+
   </svg>
 }

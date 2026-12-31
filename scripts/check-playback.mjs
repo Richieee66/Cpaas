@@ -67,6 +67,33 @@ try {
     await speed.selectOption('2')
     console.log(name, 'stage, step, back, views, inspector, pause and resume OK')
   }
+  const glossary = page.locator('.details .glossary')
+  for (const name of await page.locator('.lesson:visible strong').allTextContents()) {
+    await course(name)
+    const overview = page.locator('.course-overview')
+    assert.equal(await overview.getByText('本次演示', { exact: true }).count(), 1, name)
+    assert.ok((await overview.locator('h4 + p').first().innerText()).trim(), name)
+    assert.doesNotMatch(await overview.innerText(), /示例范围/)
+    assert.equal(await glossary.count(), 1, name)
+    assert.equal(await glossary.evaluate(el => el.open), false, name)
+    await glossary.locator('summary').click()
+    assert.deepEqual(await glossary.locator('h4').allTextContents(), ['核心实体', '关键术语'], name)
+    for (const group of await glossary.locator('dl').all()) {
+      assert.ok(await group.locator('dt:visible').count(), name)
+    }
+    const labels = await glossary.locator('dt').allTextContents()
+    assert.equal(new Set(labels).size, labels.length, name)
+    if (name === 'SMPP' || name === '国内短信') {
+      const entities = await glossary.locator('dl').first().innerText()
+      for (const id of ['SMSC', 'MSC', name === 'SMPP' ? 'HLR' : 'ISMG']) {
+        assert.ok(entities.includes(id), name + ' missing ' + id)
+      }
+      await button('下一步')
+      await page.locator('.overview-link').click()
+      assert.equal(await glossary.evaluate(el => el.open), false)
+    }
+  }
+  console.log('Course overview glossary groups OK')
   await page.setViewportSize({width:390,height:844})
   await svg.waitFor()
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
